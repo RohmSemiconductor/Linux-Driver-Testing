@@ -1,36 +1,26 @@
-buildbot/master_root/master/secrets/
-buildbot/master_root/master/workers/Linux_Worker/
-buildbot/master_root/master/gitpoller-workdir*/
-buildbot/master_root/master/http.log
-buildbot/master_root/master/master.cfg.sample
+__pycache__
 
-buildbot/worker_root/worker1/configs/
-buildbot/worker_root/worker1/secrets/
-buildbot/worker_root/worker1/builder_*/
-buildbot/worker_root/worker1/Test_Linux/
-buildbot/worker_root/worker1/linux-next/
-buildbot/worker_root/worker1/Linux_Mainline/
-buildbot/worker_root/worker1/linux-stable/
-buildbot/worker_root/worker1/Test_kernel_modules/
-buildbot/worker_root/worker1/tests/pmic/configs/kernel_modules.py
-buildbot/master_root/master/workers/Test_Worker/tests/pmic/configs/kernel_modules.py
+nfs
+nfs.*
 
-**/driver_tests/configs/dts/
-**/driver_tests/configs/kernel_modules.py
-**/driver_tests/test_powercycle.py
-bd_template.py
-**/twistd.log*
-**/sandbox/
-**/twistd.pid
-**/__pycache__/
-**/dts_generated/
+buildbot/master_root/sandbox
 
-*clipboard.txt
-*state.sqlite*
-*.swp
-*.swo
-*.log*
-__init__.py
-test.py
+# Pollers
+gitpoller-workdir-*
 
-*_test.dts
+# Workers
+**/master/workers/*
+!**/master/workers/Test_Worker
+
+# Test results
+**/master/workers/Test_Worker/tests/test-results
+
+# Log files
+*.log
+
+twistd.pid
+twistd.hostname
+**/master/master.cfg.sample
+**/master/state.sqlite
+**/master/workers/**/kernel_modules.py
+**/master/workers/Test_Worker/twisted.hostname
