@@ -204,7 +204,8 @@ elif sys.argv[1] == 'rm_old_results':
     )
 
     results_stdout = subprocess.run(" && ".join(commands), shell=True, encoding='UTF-8', stdout=subprocess.PIPE).stdout.splitlines()
-    to_be_removed = " ".join(str(i) for i in results_stdout)
+    to_be_removed = " ".join(str(i) for i in results_stdout
+                             if str(i).strip() != ".git")
 
     if len(to_be_removed) > 0:
         stdout = subprocess.run("cd "+branch+"/ && rm -rf "+to_be_removed, shell=True)
