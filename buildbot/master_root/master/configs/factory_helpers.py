@@ -46,6 +46,7 @@ class GenerateStagesCommand(buildstep.ShellMixin, steps.BuildStep):
                              "--lg-env="+self.test_board+".yaml",self.product+"/"+stage],
                     name=self.product+": "+stage,
                     workdir="../tests/driver_tests",
+                    timeout=2400,
                     doStepIf=util.Property(self.product+'_do_steps') == 'True',
                     extract_fn=self.extract_driver_tests_partial)
                     for stage in self.extract_stages(self.observer.getStdout())
@@ -56,6 +57,7 @@ class GenerateStagesCommand(buildstep.ShellMixin, steps.BuildStep):
                              "--lg-env="+self.test_board+".yaml",self.product+"/"+stage],
                     name=self.product+": "+stage,
                     workdir="../tests/driver_tests",
+                    timeout=2400,
                     doStepIf=util.Property(self.product+'_do_steps') == 'True',
                     extract_fn=self.extract_driver_tests_partial)
                     for stage in self.extract_stages(self.observer.getStdout())
@@ -66,6 +68,7 @@ class GenerateStagesCommand(buildstep.ShellMixin, steps.BuildStep):
                              "--lg-env="+self.test_board+".yaml",self.product+"/"+stage],
                     name=self.product+": "+stage,
                     workdir="../tests/driver_tests",
+                    timeout=2400,
                     doStepIf=util.Property(self.product+'_do_steps') == 'True',
                     extract_fn=self.extract_driver_tests_partial)
                     for stage in self.extract_stages(self.observer.getStdout())
@@ -398,6 +401,7 @@ def generate_driver_tests(_factory, power_port, test_board, product, test_type='
             name=product+": Generate "+test_type+" test stages",
             command=["python3", "generate_steps.py", product, test_type], workdir="../tests/driver_tests",
             haltOnFailure=True,
+            timeout=2400,
             doStepIf=doStepIf_generate_driver_tests_partial
             ))
 
@@ -411,6 +415,7 @@ def generate_driver_tests(_factory, power_port, test_board, product, test_type='
             command=["python3", "generate_steps.py", product, test_type],
             workdir="../tests/driver_tests",
             haltOnFailure=True,
+            timeout=2400,
             doStepIf=doStepIf_generate_driver_tests_partial
             ))
 
@@ -423,6 +428,7 @@ def generate_driver_tests(_factory, power_port, test_board, product, test_type='
             command=["python3", "generate_steps.py", product, test_type],
             workdir="../tests/driver_tests",
             haltOnFailure=True,
+            timeout=2400,
             doStepIf=doStepIf_generate_driver_tests_partial
             ))
 
