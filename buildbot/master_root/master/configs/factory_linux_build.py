@@ -475,48 +475,50 @@ def sanity_checks(project_name):
         ))
 
 def clean_local_results(project_name, branch_dir, days):
-    projects[project_name]['factory'].addStep(steps.ShellCommand(
-        command=["python3", "../report_janitor.py", "rm_old_results",
-                branch_dir, days],
-        name="Clean local "+branch_dir+" results",
-        workdir="../../Test_Worker/tests/test-results",
-        doStepIf=doStepIf_git_push,
-        ))
+    if project_name != "linux_fast_test":
+        projects[project_name]['factory'].addStep(steps.ShellCommand(
+            command=["python3", "../report_janitor.py", "rm_old_results",
+                    branch_dir, days],
+            name="Clean local "+branch_dir+" results",
+            workdir="../../Test_Worker/tests/test-results",
+            doStepIf=doStepIf_git_push,
+            ))
 
 def publish_results_git(project_name, branch_dir):
-    if branch_dir == "PMIC":
+    if project_name != "linux_fast_test":
+        if branch_dir == "PMIC":
 
-        projects[project_name]['factory'].addStep(steps.ShellCommand(
-            command=["python3", "../report_janitor.py", "publish_results_git",
-                     util.Property('timestamp'), util.Property('buildername'),
-                     branch_dir, util.Property('LINUX_RESULT'),
-                     util.Property('PMIC_RESULT')],
-            name="Publish results to github.com",
-            workdir="../../Test_Worker/tests/test-results",
-            doStepIf=doStepIf_git_push,
-            ))
+            projects[project_name]['factory'].addStep(steps.ShellCommand(
+                command=["python3", "../report_janitor.py", "publish_results_git",
+                         util.Property('timestamp'), util.Property('buildername'),
+                         branch_dir, util.Property('LINUX_RESULT'),
+                         util.Property('PMIC_RESULT')],
+                name="Publish results to github.com",
+                workdir="../../Test_Worker/tests/test-results",
+                doStepIf=doStepIf_git_push,
+                ))
 
-    if branch_dir == "Sensor":
-        projects[project_name]['factory'].addStep(steps.ShellCommand(
-            command=["python3", "../report_janitor.py", "publish_results_git",
-                     util.Property('timestamp'), util.Property('buildername'),
-                     branch_dir, util.Property('LINUX_RESULT'),
-                     util.Property('SENSOR_RESULT')],
-            name="Publish results to github.com",
-            workdir="../../Test_Worker/tests/test-results",
-            doStepIf=doStepIf_git_push,
-            ))
+        if branch_dir == "Sensor":
+            projects[project_name]['factory'].addStep(steps.ShellCommand(
+                command=["python3", "../report_janitor.py", "publish_results_git",
+                         util.Property('timestamp'), util.Property('buildername'),
+                         branch_dir, util.Property('LINUX_RESULT'),
+                         util.Property('SENSOR_RESULT')],
+                name="Publish results to github.com",
+                workdir="../../Test_Worker/tests/test-results",
+                doStepIf=doStepIf_git_push,
+                ))
 
-    if branch_dir == "ADDAC":
-        projects[project_name]['factory'].addStep(steps.ShellCommand(
-            command=["python3", "../report_janitor.py", "publish_results_git",
-                     util.Property('timestamp'), util.Property('buildername'),
-                     branch_dir, util.Property('LINUX_RESULT'),
-                     util.Property('ADDAC_RESULT')],
-            name="Publish results to github.com",
-            workdir="../../Test_Worker/tests/test-results",
-            doStepIf=doStepIf_git_push,
-            ))
+        if branch_dir == "ADDAC":
+            projects[project_name]['factory'].addStep(steps.ShellCommand(
+                command=["python3", "../report_janitor.py", "publish_results_git",
+                         util.Property('timestamp'), util.Property('buildername'),
+                         branch_dir, util.Property('LINUX_RESULT'),
+                         util.Property('ADDAC_RESULT')],
+                name="Publish results to github.com",
+                workdir="../../Test_Worker/tests/test-results",
+                doStepIf=doStepIf_git_push,
+                ))
 
 #### Git bisect helpers
 def doStepIf_good_commit_write(step):
