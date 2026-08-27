@@ -137,6 +137,7 @@ elif sys.argv[1] == 'read_factory_properties':
     property_files = ['properties_pmic', 'properties_sensor', 'properties_addac']
 
     for property_file in property_files:
+        x=0 #ugly trick to report back from factory that does not do anything
         opened_file = property_file
         try:
             property_file = open('/tmp/rohm_linux_driver_tests/'+property_file+'.txt',
@@ -146,14 +147,26 @@ elif sys.argv[1] == 'read_factory_properties':
                     for property in saved_properties_pmic.keys():
                         if ((property+'=True' in line) and (saved_properties_pmic[property] =='')):
                             print(line)
+                            x+=1
+                    if x == 0:
+                        print('pmic_single_test_passed=True')
                 elif opened_file == 'properties_sensor':
                     for property in saved_properties_sensor.keys():
                         if ((property+'=True' in line) and (saved_properties_sensor[property] =='')):
                             print(line)
+                            x+=1
+                    if x == 0:
+                        print('sensor_single_test_passed=True')
                 elif opened_file == 'properties_addac':
                     for property in saved_properties_addac.keys():
                         if ((property+'=True' in line) and (saved_properties_addac[property] =='')):
                             print(line)
+                            x+=1
+                    if x == 0:
+                        print('addac_single_test_passed=True')
+
+            if x == 0:
+                print('single_login_passed=True')
         except:
             print("")
 
