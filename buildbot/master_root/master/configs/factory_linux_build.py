@@ -609,10 +609,10 @@ def doStepIf_git_bisect_good_next(step):
         return False
 
 def doStepIf_git_bisect_bad_next(step):
-    if step.getProperty('linux_next_bisect_started') == "True":
+    if step.getProperty('linux_next_bisect_started') == "True": #This might break linux next bisecting, causing loop, if next-stable is bad
         if step.getProperty('preparation_step_failed') == "True":
             return True
-        elif step.getProperty('pmic_single_test_failed') == "True" or step.getProperty('sensor_single_test_failed') == "True":
+        elif step.getProperty('pmic_single_test_failed') == "True" or step.getProperty('sensor_single_test_failed') == "True" or step.getProperty('addac_single_test_failed') == "True":
             return True
         elif step.getProperty('single_login_failed') == "True":
             if step.getProperty('single_login_passed') == "True":
