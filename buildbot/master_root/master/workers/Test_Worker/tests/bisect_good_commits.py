@@ -3,7 +3,7 @@ good_commits={
 		'test_linux':'fbef67efabbfdd81f9e9eb3da3c3eed877b7dcc8',
 },
 	'linux-next':{
-		'master':'5e6de6a2b522f659defacb1551d0465ba6ce13cf',
+		'master':'f82a5da2f04960df9fb57489992d03dd5e64ec6f',
 		'None':'779cae956c8316aebc1946ef86ca001f99658270',
 },
 	'linux_stable_linux-6_12_y':{
@@ -14,16 +14,25 @@ good_commits={
 		'linux-6.6.y':'4fc00fe35d46b4fc8dac2eb543a0e3d44bb15f47',
 },
 	'linux_stable_linux-rolling-stable':{
-		'linux-rolling-stable':'e2466b32e02a49318b99520c40b397062c65c84c',
+		'linux-rolling-stable':'20dacf4ccdbe4de0bc9d0427e88cb624243b253c',
 },
 	'linux_mainline':{
-		'master':'db2ddb87143519e20a95aa36c60b36107b736a58',
+		'master':'8d3ae59288f1e7d58d76558a6ee96d533bc5019f',
 },
 	'linux_fast_test':{
 		'main':'00708ccdcb6e4bd4ee66c579baf9120f2b7e41cf',
 },
 	'linux_rohm_devel':{
 		'rohm-pmic-test-temporary':'f673ec31a1a295162e61cdb737253ada329e0a2b',
+},
+	'linux_stable_linux-6_18_y':{
+		'linux-6.18.y':'1f99e9ab748fc5c32120de9c4eca31abfe54a4d5',
+},
+	'linux_stable_linux-5_15_y':{
+		'linux-5.15.y':'945fa863f02cf8b1638546907f72dd0fc4d6ba85',
+},
+	'linux_stable_linux-6_1_y':{
+		'linux-6.1.y':'05208478041ccec1b348d25e1df5c4013608590e',
 },
 #EOF
 }
