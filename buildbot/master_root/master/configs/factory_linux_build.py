@@ -111,11 +111,22 @@ def build_kernel_arm32(project_name):
             hideStepIf=skipped,
             doStepIf=util.Property("git_bisect_state") != "running"
         ))
+    elif "linux_next" == project_name:
+        project["factory"].addStep(steps.Git(
+            repourl=project["kernel"]["remote"],
+            branch=project["kernel"]["branch"],
+            mode="full",
+            method="clobber",
+            getDescription={"tags":True},
+            name="Update Linux source files from Git",
+            tags=True,
+            doStepIf=util.Property("git_bisect_state") != "running"
+        ))
     else:
         project["factory"].addStep(steps.Git(
             repourl=project["kernel"]["remote"],
             branch=project["kernel"]["branch"],
-            mode="incremental",
+            mode="full",
             getDescription={"tags":True},
             name="Update Linux source files from Git",
             tags=True,
@@ -270,7 +281,7 @@ def update_test_kernel_modules(project_name):
             repourl=project["modules"]["remote"],
             branch=project["modules"]["branch"],
             alwaysUseLatest=True,
-            mode="incremental",
+            mode="full",
             workdir="build/_test-kernel-modules",
             name="Update test kernel module source files from Git",
             hideStepIf=skipped,
