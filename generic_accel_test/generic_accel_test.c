@@ -817,6 +817,9 @@ static struct platform_driver generic_accel_test_struct = {
 
 module_platform_driver(generic_accel_test_struct);
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7,3,0)
+MODULE_IMPORT_NS("IIO_CONSUMER");
+#endif
 MODULE_AUTHOR("Kalle Niemi");
 MODULE_DESCRIPTION("platform device test");
 MODULE_LICENSE("GPL");
