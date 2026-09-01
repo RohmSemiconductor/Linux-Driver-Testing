@@ -2,42 +2,50 @@ test_boards ={}
 
 test_boards['pmic'] = {
     'power_ports':{
-        '0':{
-            'beagle1':{
-                'name':'beagle1',
-                'products':['bd9576', 'bd71847'],
-                'power_port':'1',
-                'arch':'arm32',
-            }
-        },
-        '1':{
-            'beagle2':{
-                'name':'beagle2',
-                'products':['bd71815'],
-                'power_port':'2',
-                'arch':'arm32',
-            }
-        },
-       '2':{
-            'beagle3':{
-                'name':'beagle3',
-                'products':['bd71828'],
-                'power_port':'3',
-                'arch':'arm32',
-            },
-        },
-        '4':{
-            'beagle5':{
-                'name':'beagle5',
-                'products':['bd96801', 'bd71837', 'bd96802'],
-                'power_port':'4',
-                'arch':'arm32',
-            },
-        },
-        '5':{
-            'beagle6':{
-                'name':'beagle6',
-                'products':['bd96805','bd96806'],
+#        '0':{
+#            'beagle1':{
+#                'name':'beagle1',
+#                'products':['bd9576', 'bd71847'],
+#                'power_port':'1',
+#                'arch':'arm32',
+#            }
+#        },
+#        '1':{
+#            'beagle2':{
+#                'name':'beagle2',
+#                'products':['bd71815'],
+#                'power_port':'2',
+#                'arch':'arm32',
+#            }
+#        },
+#       '2':{
+#            'beagle3':{
+#                'name':'beagle3',
+#                'products':['bd71828'],
+#                'power_port':'3',
+#                'arch':'arm32',
+#            },
+#        },
+#        '4':{
+#            'beagle5':{
+#                'name':'beagle5',
+#                'products':['bd96801', 'bd71837', 'bd96802'],
+#                'power_port':'4',
+#                'arch':'arm32',
+#            },
+#        },
+#        '5':{
+#            'beagle6':{
+#                'name':'beagle6',
+#                'products':['bd96805','bd96806'],
+#                'power_port':'5',
+#                'arch':'arm32',
+#            }
+#        },
+        '6':{
+            'beagle7':{
+                'name':'beagle7',
+                'products':['bd72720'],
                 'power_port':'5',
                 'arch':'arm32',
             }
