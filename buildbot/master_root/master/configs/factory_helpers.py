@@ -508,7 +508,7 @@ def initialize_driver_test(_factory, power_port, test_board, product, test_dts,
     extract_init_driver_test_login_partial= functools.partial(extract_init_driver_test_login, product=product)
     doStepIf_login_partial = functools.partial(doStepIf_login, product=product)
 
-    if dev_setup == 'False':
+    if config.ENABLE_LOCALHOST == False:
         _factory.addStep(steps.SetPropertyFromCommand(
             command=["pytest","-W","ignore::DeprecationWarning", "-ra",
                      "test_000_login.py",
@@ -522,19 +522,19 @@ def initialize_driver_test(_factory, power_port, test_board, product, test_dts,
             name=product+": Login to "+test_board
             ))
 
-    if dev_setup == 'True':
+    if config.ENABLE_LOCALHOST == True:
         _factory.addStep(steps.SetPropertyFromCommand(
             command=["pytest","-W","ignore::DeprecationWarning", "-ra",
                      "test_000_no_ippower_login.py",
                      "--power_port="+power_port,
-                     "--beagle="+test_boards[test_type]['power_ports'][power_port][test_board]['name'],
+                     "--beagle="+test_board,
                      "--result_dir="+result_dir,
                      ],
 
             workdir="../tests/driver_tests",
             extract_fn=extract_init_driver_test_login_partial,
             doStepIf=doStepIf_login_partial,
-            name=product+": Login to "+test_boards[test_type]['power_ports'][power_port][test_board]['name']
+            name=product+": Login to "+test_board
             ))
 
     if type == 'accelerometer':
