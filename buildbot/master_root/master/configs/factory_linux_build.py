@@ -37,7 +37,7 @@ def initialize_test_report(project_name):
     project = projects[project_name]
 
     project["factory"].addStep(steps.ShellCommand(
-        command=["python3", "report_janitor.py", "initialize_report", project["builderName"], util.Property('commit-description'), util.Property('revision')],
+        command=["python3", "report_janitor.py", "initialize_report", project["builderNames"][0], util.Property('commit-description'), util.Property('revision')],
         workdir="../../Test_Worker/tests",
         name="Initialize test report",
         doStepIf=util.Property('git_bisecting') != 'True'
