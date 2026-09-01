@@ -115,25 +115,25 @@ projects = {
     #     "schedulerType": "default",
     # },
 
-    # "linux_local_test": {
-    #     "kernel": {
-    #         # "remote": "https://github.com/RohmSemiconductor/Linux-Driver-Testing-Local.git",
-    #         "local": "/home/linuxtest/src/linux",
-    #         # "branch": "kernel",
-    #         "branch": "master",
-    #     },
-    #     "modules": {
-    #         # "remote": "https://github.com/RohmSemiconductor/Linux-Driver-Testing-Local.git",
-    #         "local": "/home/linuxtest/src/Linux-Driver-Testing-Local-Test-Kernel-Modules",
-    #         "branch": "test-kernel-modules",
-    #     },
-    #     "pollInterval": 20,
-    #     "pollCooldown": 30,
-    #     "builderNames": ["linux-local-test"],
-    #     "workerNames": ["Linux_Worker"],
-    #     "schedulerName": "scheduler-local-test",
-    #     "schedulerType": "default",
-    # }
+     "linux_local_test": {
+         "kernel": {
+             # "remote": "https://github.com/RohmSemiconductor/Linux-Driver-Testing-Local.git",
+             "local": "/home/kale/gits/stable/linux",
+             # "branch": "kernel",
+             "branch": ["linux-rolling-stable"],
+         },
+         "modules": {
+             # "remote": "https://github.com/RohmSemiconductor/Linux-Driver-Testing-Local.git",
+             "local": "/home/kale/gits/LDT_merge/tkm/Linux-Driver-Testing",
+             "branch": "topi_test-kernel-modules",
+         },
+         "pollInterval": 20,
+         "treeStableTimer": 30,
+         "builderNames": ["linux-local-test"],
+         "workerNames": ["Linux_Worker"],
+         "scheduler_name": "scheduler-local-test",
+         "schedulerType": "default",
+     }
 }
 
 stable_branches = [
