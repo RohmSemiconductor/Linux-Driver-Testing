@@ -105,7 +105,7 @@ def build_kernel_arm32(project_name):
             doStepIf=util.Property("preparation_step_failed") != "True"
         ))
         project["factory"].addStep(steps.ShellCommand(
-            command=["rsync", "-vrc", f"{project["kernel"]["local"]}/.", "."],
+            command=["rsync", "-lvr", f"{project["kernel"]["local"]}/.", "."],
             workdir="build",
             name="Update Linux source files locally",
             hideStepIf=skipped,
@@ -270,7 +270,7 @@ def update_test_kernel_modules(project_name):
             doStepIf=util.Property("preparation_step_failed") != "True"
         ))
         project["factory"].addStep(steps.ShellCommand(
-            command=["rsync", "-vrc", f"{project["modules"]["local"]}/.", "./_test-kernel-modules"],
+            command=["rsync", "-lvr", f"{project["modules"]["local"]}/.", "./_test-kernel-modules"],
             workdir="build",
             name="Update test kernel module source files locally",
             hideStepIf=skipped,
