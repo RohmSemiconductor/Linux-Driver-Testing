@@ -82,16 +82,11 @@ class sensor:
 
         timestamps = self.read_timestamps(command, count = count, watermark = watermark)
 
-        self.result['return']
-        timestamp_intervals = []
-
         for x in range(1,(len(timestamps))):
             ts_interval = (int(timestamps[x]) - int(timestamps[x-1]))
             ts_diff = ts_interval - frequency_ns
-#            self.result['return'].append(ts_interval)
             self.result['return'].append(ts_diff)
-            self.result['return_diff'].append(ts_interval - frequency_ns)
-            interval_count = x
+            self.result['return_diff'].append(ts_diff)
 
         return self.result
 
