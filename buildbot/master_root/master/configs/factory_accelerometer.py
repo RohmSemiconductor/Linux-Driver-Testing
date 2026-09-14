@@ -7,13 +7,13 @@ from test_boards import *
 
 import test_config as config
 
-factory_accelerometer_test = util.BuildFactory()
+factory_sensor_test = util.BuildFactory()
 
 def build_test_module_accelerometer(product, test_type):
     extract_dts_error_partial = functools.partial(extract_dts_error, product=product, test_type=test_type)
     doStepIf_dts_test_preparation_partial = functools.partial(doStepIf_dts_test_preparation, product=product)
 
-    factory_accelerometer_test.addStep(steps.SetPropertyFromCommand(
+    factory_sensor_test.addStep(steps.SetPropertyFromCommand(
         command=['make'],
         env={
             "KERNEL_DIR": "../../",
@@ -33,7 +33,7 @@ def build_dtbo_accelerometer(product, test_type):
     extract_dts_error_partial = functools.partial(extract_dts_error, product=product, test_type=test_type)
     doStepIf_dts_test_preparation_partial = functools.partial(doStepIf_dts_test_preparation, product=product)
 
-    factory_accelerometer_test.addStep(steps.SetPropertyFromCommand(
+    factory_sensor_test.addStep(steps.SetPropertyFromCommand(
         command=['./makedtb', '-i', 'generic_accel_test/'+product+'_test.dts','-o', 'dtbo', '-n', 'generic_accel_test/'+product+'_test'],
         env={
             "KERNEL_DIR": "../",
@@ -49,9 +49,9 @@ def build_dtbo_accelerometer(product, test_type):
 
 
 
-def initialize_accelerometer_report(product):
+def initialize_sensor_report(product):
     doStepIf_initialize_product_partial = functools.partial(doStepIf_initialize_product, product=product)
-    factory_accelerometer_test.addStep(steps.ShellCommand(
+    factory_sensor_test.addStep(steps.ShellCommand(
         command=["python3", "report_janitor.py", "initialize_product", "sensor", product],
         workdir="../tests",
         name="Initialize test report: "+product,
@@ -59,52 +59,52 @@ def initialize_accelerometer_report(product):
         ))
 
 
-def run_accelerometer_tests():
-    for power_port in test_boards['accelerometer']['power_ports']:
-        for test_board in test_boards['accelerometer']['power_ports'][power_port]:
-            for product in test_boards['accelerometer']['power_ports'][power_port][test_board]['products']:
-                initialize_accelerometer_report(product)
-##                generate_dts(project_name, product, 'default')
-##                copy_generated_dts(project_name, product, 'default')
-                build_dtbo_accelerometer(product, test_type='accelerometer')
-                build_test_module_accelerometer(product, test_type='accelerometer')
-                dts_report(factory_accelerometer_test, product, 'default')
+def run_accelerometer_tests(sensor_type:str ="accelerometer"):
+    if sensor_type in test_boards:
+        for power_port in test_boards[sensor_type]['power_ports']:
+            for test_board in test_boards[sensor_type]['power_ports'][power_port]:
+                for product in test_boards[sensor_type]['power_ports'][power_port][test_board]['products']:
+                    initialize_sensor_report(product)
 
-                copy_test_kernel_modules_to_nfs(factory_accelerometer_test,
-                                                product,
-                                                'default',
-                                                generic_module='generic_accel_test')
+                    if sensor_type == "accelerometer":
+                        build_dtbo_accelerometer(product, test_type='sensor')
+                        build_test_module_accelerometer(product, test_type='accelerometer')
+                    else:
+                        generate_dts(factory_sensor_test, product, 'default')
+                        copy_generated_dts(factory_sensor_test, product, 'default')
+                        build_dtbo(factory_sensor_test, product, "default", test_type="sensor")
+                        build_dts(factory_sensor_test, product, "default", test_type="sensor")
 
-                initialize_driver_test(factory_accelerometer_test,
-                                       power_port,
-                                       test_board,
-                                       product, 'default',
-                                       test_type='sensor',
-                                       result_dir='sensor'
-                                       )
-                generate_driver_tests(factory_accelerometer_test,
-                                      power_port,
-                                      test_boards['accelerometer']['power_ports'][power_port][test_board]['name'],
-                                      product,
-                                      test_type="accelerometer",
-                                      dts="default",
-                                      result_dir='sensor'
-                                      )
-#
-#                dts_tests = check_dts_tests(product)
-#                for dts in dts_tests:
-#                    generate_dts(project_name, product, dts)
-#                    copy_generated_dts(project_name, product, dts)
-#                    build_dts(project_name, product, dts)
-#                    dts_report(project_name, product, dts)
-#
-#                    copy_test_kernel_modules_to_nfs(project_name, product, dts)
-#                    initialize_driver_test(project_name, test_board, product, dts)
-#                    generate_driver_tests(project_name, test_boards[test_type][test_board]['name'], product, "dts", dts )
-#
-                finalize_product(factory_accelerometer_test, product, "sensor")
+                    dts_report(factory_sensor_test, product, 'default')
+                    if sensor_type == "accelerometer":
+                        copy_test_kernel_modules_to_nfs(factory_sensor_test,
+                                                        product,
+                                                        'default',
+                                                        generic_module='generic_accel_test')
+                    else:
+                        copy_test_kernel_modules_to_nfs(factory_sensor_test,
+                                                        product, "default")
+
+                    initialize_driver_test(factory_sensor_test,
+                                        power_port,
+                                        test_board,
+                                        product, 'default',
+                                        test_type='sensor',
+                                        result_dir='sensor'
+                                        )
+                    generate_driver_tests(factory_sensor_test,
+                                        power_port,
+                                        test_boards[sensor_type]['power_ports'][power_port][test_board]['name'],
+                                        product,
+                                        test_type="sensor",
+                                        dts="default",
+                                        result_dir='sensor'
+                                        )
+
+                    finalize_product(factory_sensor_test, product, "sensor")
 
 
 run_accelerometer_tests()
-copy_temp_results(factory_accelerometer_test)
-save_properties(factory_accelerometer_test, "sensor")
+run_accelerometer_tests('generic_sensor')
+copy_temp_results(factory_sensor_test)
+save_properties(factory_sensor_test, "sensor")

@@ -11,7 +11,7 @@ test_type = sys.argv[2]
 pwd = os.getcwd()
 if test_type == 'pmic':
     pwd = pwd + '/'+product
-elif test_type == 'accelerometer':
+elif test_type == 'sensor':
     pwd = pwd + '/'+product
 elif test_type == 'addac':
     pwd = pwd + '/'+product

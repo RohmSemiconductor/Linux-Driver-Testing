@@ -413,18 +413,18 @@ def trigger_test_factories(project_name):
             },
         ))
 
-    if "accelerometer" in config.FACTORIES:
+    if "sensor" in config.FACTORIES:
         project["factory"].addStep(steps.Trigger(
             schedulerNames=["scheduler-accelerometer_tests"],
             updateSourceStamp=True,
-            name="Trigger 'accelerometer' test factories",
+            name="Trigger 'sensor' test factories",
             waitForFinish=True,
             set_properties={
                 "iio_generic_buffer_found": util.Property("iio_generic_buffer_found"),
                 "preparation_step_failed": util.Property("preparation_step_failed"),
                 "git_bisecting": util.Property("git_bisecting"),
                 "commit-description": util.Property("commit-description"),
-                "factory_type": "accelerometer",
+                "factory_type": "sensor",
                 "timestamp": util.Property("timestamp"),
                 "linuxdir": util.Property("buildername"),
                 "chipselect_spi0_dtbo_build_failed": util.Property("chipselect_spi0_dtbo_build_failed"),

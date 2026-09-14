@@ -75,7 +75,7 @@ elif sys.argv[1] == 'copy_results':
     timestamped_dir = sys.argv[2]
     bb_project = sys.argv[3]
     factory_type = sys.argv[4]
-    if factory_type == 'accelerometer':
+    if factory_type == 'sensor':
         stdout = subprocess.run('cp -r /tmp/rohm_linux_driver_tests/temp_results_sensor/ test-results/Sensor/', shell=True)
         stdout = subprocess.run('mv test-results/Sensor/temp_results_sensor/ test-results/Sensor/'+timestamped_dir+'_'+bb_project, shell=True)
 

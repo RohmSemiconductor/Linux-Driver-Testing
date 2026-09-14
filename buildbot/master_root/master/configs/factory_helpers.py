@@ -52,7 +52,7 @@ class GenerateStagesCommand(buildstep.ShellMixin, steps.BuildStep):
                     extract_fn=self.extract_driver_tests_partial)
                     for stage in self.extract_stages(self.observer.getStdout())
                 ])
-            elif self.test_type == "accelerometer":
+            elif self.test_type == "sensor":
                 self.build.addStepsAfterCurrentStep([steps.SetPropertyFromCommand(
                     command=["pytest","--lg-log","/tmp/rohm_linux_driver_tests/temp_results_sensor/",
                              "--lg-env="+self.test_board+".yaml",self.product+"/"+stage],
@@ -357,7 +357,7 @@ def doStepIf_powerdown_beagle(step, product):
             return False
         elif step.getProperty('preparation_step_failed') == 'True':
             return False
-        elif step.getProperty('iio_generic_buffer_found') == 'False' and step.getProperty('factory_type') == 'accelerometer':
+        elif step.getProperty('iio_generic_buffer_found') == 'False' and step.getProperty('factory_type') == 'sensor':
             return False
         elif step.getProperty('factory_type') == 'addac' and step.getProperty('chipselect_spi0_dtbo_build_failed')== 'True':
             return False
@@ -383,7 +383,7 @@ def doStepIf_generate_driver_tests(step, product, dts):
 def generate_driver_tests(_factory, power_port, test_board, product, test_type='pmic', dts=None, result_dir='PMIC'):
     if test_type == 'pmic':
         extract_driver_tests_partial = functools.partial(extract_pmic_driver_tests, product=product)
-    elif test_type == 'accelerometer':
+    elif test_type == 'sensor':
         extract_driver_tests_partial = functools.partial(extract_sensor_driver_tests, product=product)
     elif test_type == 'addac':
         extract_driver_tests_partial = functools.partial(extract_addac_driver_tests, product=product)
@@ -418,7 +418,7 @@ def generate_driver_tests(_factory, power_port, test_board, product, test_type='
 
         collect_dmesg_and_dts(_factory, test_board, product, test_dts=dts, result_dir=result_dir)
 
-    elif test_type =="accelerometer":
+    elif test_type =="sensor":
 
         _factory.addStep(GenerateStagesCommand(
             test_board, product, test_type, dts, extract_driver_tests_partial,
@@ -484,7 +484,7 @@ def extract_init_driver_test_login(rc, stdout, stderr, product):
 
 
 def doStepIf_login(step, product):
-    if step.getProperty('factory_type') == 'accelerometer':
+    if step.getProperty('factory_type') == 'sensor':
         if step.getProperty('iio_generic_buffer_found') == 'False':
             return False
     elif step.getProperty('factory_type') == 'addac' and step.getProperty('chipselect_spi0_dtbo_build_failed')== 'True':
@@ -681,7 +681,7 @@ def doStepIf_finalize_product(step, product):
 
     if step.getProperty('preparation_step_failed') == 'True':
         return False
-    elif step.getProperty('iio_generic_buffer_found') == 'False' and step.getProperty('factory_type') == 'accelerometer':
+    elif step.getProperty('iio_generic_buffer_found') == 'False' and step.getProperty('factory_type') == 'sensor':
         return False
     elif step.getProperty('factory_type') == 'addac' and step.getProperty('chipselect_spi0_dtbo_build_failed')== 'True':
         return False
@@ -900,7 +900,7 @@ def doStepIf_initialize_product(step, product):
     projects = ["linux_rohm_devel", "test_linux", "linux_fast_test", "linux_local_test"]
 
     if step.getProperty('project') in projects or check_tag(step, product) == True:
-        if step.getProperty('factory_type') == 'accelerometer' and step.getProperty('iio_generic_buffer_found') == 'False':
+        if step.getProperty('factory_type') == 'sensor' and step.getProperty('iio_generic_buffer_found') == 'False':
             return False
         elif step.getProperty('factory_type') == 'addac' and step.getProperty('chipselect_spi0_dtbo_build_failed')== 'True':
             return False
@@ -921,7 +921,7 @@ def doStepIf_dts_test_preparation(step, product):
         return False
     elif step.getProperty('overlay_merger_build_failed') == 'True':
         return False
-    elif step.getProperty('factory_type') == 'accelerometer' and step.getProperty('iio_generic_buffer_found')== 'False':
+    elif step.getProperty('factory_type') == 'sensor' and step.getProperty('iio_generic_buffer_found')== 'False':
         return False
     elif step.getProperty('factory_type') == 'addac' and step.getProperty('chipselect_spi0_dtbo_build_failed')== 'True':
         return False
