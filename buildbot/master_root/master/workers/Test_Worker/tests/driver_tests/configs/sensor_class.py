@@ -133,7 +133,12 @@ class sensor:
         for x in range(0, len(stdout)):
             split_lines.append(stdout[x].split())
         for x in range(0, len(split_lines)):
-            timestamps.append(split_lines[x][-1])
+            try:
+                ts = int(split_lines[x][-1])
+                if ts > 10:
+                    timestamps.append(split_lines[x][-1])
+            except ValueError:
+                continue
 
         return timestamps
 
@@ -298,9 +303,14 @@ class sensor:
         self.set_watermark(command, 1)
         self.enable_single_xyz_channel(command, xyz)
         xyz_value = self.read_enabled_channels(command)
-        xyz_value = float(xyz_value[0])
+        for x in range(len(xyz_value)):
+            try:
+                xyz_value = float(xyz_value[x])
+                return xyz_value
+            except ValueError:
+                continue
 
-        return xyz_value
+        return None
 
     def try_read_attribute_range(self, command, dev: str, attr: str,
                                  low: float, high: float):
