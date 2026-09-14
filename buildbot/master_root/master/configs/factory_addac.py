@@ -9,22 +9,7 @@ import test_config as config
 
 factory_addac_test = util.BuildFactory()
 
-#def build_test_module_accelerometer(product, test_type):
-#    extract_dts_error_partial = functools.partial(extract_dts_error, product=product, test_type=test_type)
-#    doStepIf_dts_test_preparation_partial = functools.partial(doStepIf_dts_test_preparation, product=product)
-#
-#    factory_accelerometer_test.addStep(steps.SetPropertyFromCommand(
-#        command=['make'],
-#        env={'KERNEL_DIR':'../../',
-#             'CC':dir_compiler_arm32+'arm-none-eabi-',
-#             'PWD':'./','DTS_FILE':product+'_test.dts',
-#             'TEST_TARGET':product},
-#        workdir=util.Interpolate('../../Linux_Worker/%(prop:linuxdir)s/build/_test-kernel-modules/generic_accel_test'),
-#        doStepIf=doStepIf_dts_test_preparation_partial,
-#        hideStepIf=skipped,
-#        extract_fn=extract_dts_error_partial,
-#        name=product+": Build test module"
-#        ))
+
 
 def build_dtbo_addac(product, test_type):
     extract_dts_error_partial = functools.partial(extract_dts_error, product=product, test_type=test_type)
