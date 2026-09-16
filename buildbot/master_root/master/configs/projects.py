@@ -40,85 +40,87 @@ dev_modules = {
 }
 
 projects = {
-    # "linux_mainline": {
-    #     "kernel": {
-    #         "remote": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git",
-    #         "branch": "master",
-    #     },
-    #     "modules": default_modules,
-    #     "pollInterval": 480,
-    #     "pollCooldown": 1100,
-    #     "builderNames": ["Linux_Mainline"],
-    #     "workerNames": ["Linux_Worker"],
-    #     "schedulerName": "scheduler-linux_mainline",
-    #     "schedulerType": "release",
-    # },
+     "linux_mainline": {
+         "kernel": {
+             "remote": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git",
+             "branch": ["master"],
+         },
+         "modules": default_modules,
+         "pollInterval": 480,
+         "treeStableTimer": 1100,
+         "builderNames": ["Linux_Mainline"],
+         "workerNames": ["Linux_Worker"],
+         "scheduler_name": "scheduler-linux_mainline",
+         "schedulerType": "release",
+     },
 
-    # "test_linux": {
-    #     "kernel": {
-    #         "remote": "https://github.com/RohmSemiconductor/Linux-Driver-Testing.git",
-    #         "branch": "test_linux",
-    #     },
-    #     "modules": default_modules,
-    #     "pollInterval": 60,
-    #     "pollCooldown": 80,
-    #     "builderNames": ["Test_Linux"],
-    #     "workerNames": ["Linux_Worker"],
-    #     "schedulerName": "scheduler-test_linux",
-    #     "schedulerType": "default",
-    # },
+     "test_linux": {
+         "kernel": {
+             "remote": "https://github.com/RohmSemiconductor/Linux-Driver-Testing.git",
+             "branch": ["test_linux"],
+         },
+         "modules": default_modules,
+         "pollInterval": 60,
+         "treeStableTimer": 80,
+         "builderNames": ["Test_Linux"],
+         "workerNames": ["Linux_Worker"],
+         "scheduler_name": "scheduler-test_linux",
+         "schedulerType": "default",
+     },
 
-    # "linux_next": {
-    #     "kernel": {
-    #         "remote": "https://git.kernel.org/pub/scm/linux/kernel/git/next/linux-next.git",
-    #         "branch": "master",
-    #     },
-    #     "modules": {
-    #         "remote": "https://github.com/RohmSemiconductor/Linux-Driver-Testing.git",
-    #         "branch": "test-kernel-modules_linux-next",
-    #     },
-    #     "pollInterval": 480,
-    #     "pollCooldown": 1100,
-    #     "builderNames": ["linux-next"],
-    #     "workerNames": ["Linux_Worker"],
-    #     "schedulerName": "scheduler-linux-next",
-    #     "schedulerType": "next",
-    # },
+    "linux-next": {
+        "kernel": {
+            "remote": "https://git.kernel.org/pub/scm/linux/kernel/git/next/linux-next.git",
+            "branch": ["master"],
+        },
+        "modules": {
+            "remote": "https://github.com/RohmSemiconductor/Linux-Driver-Testing.git",
+            "branch": "test-kernel-modules_linux-next",
+        },
+        "pollInterval": 480,
+        "treeStableTimer": 1100,
+        "builderNames": ["linux-next"],
+        "workerNames": ["Linux_Worker"],
+        "scheduler_name": "scheduler-linux-next",
+        "schedulerType": "next",
+    },
 
-    # "linux_rohm_devel": {
-    #     "kernel": {
-    #         "remote": "https://github.com/RohmSemiconductor/Linux-Kernel-PMIC-Drivers.git",
-    #         "branch": "rohm-pmic-test-temporary",
-    #     },
-    #     "modules": default_modules,
-    #     "pollInterval": 20,
-    #     "pollCooldown": 30,
-    #     "builderNames": ["linux-rohm-devel"],
-    #     "workerNames": ["Linux_Worker"],
-    #     "schedulerName": "scheduler-linux_rohm_devel",
-    #     "schedulerType": "default",
-    # },
+    "linux_rohm_devel": {
+        "kernel": {
+            "remote": "https://github.com/RohmSemiconductor/Linux-Kernel-PMIC-Drivers.git",
+            "branch": ["rohm-pmic-test-temporary"],
+        },
+        "modules": default_modules,
+        "pollInterval": 20,
+        "treeStableTimer": 30,
+        "builderNames": ["linux-rohm-devel"],
+        "workerNames": ["Linux_Worker"],
+        "scheduler_name": "scheduler-linux_rohm_devel",
+        "schedulerType": "default",
+    },
 
-    # "linux_stable": {
-    #     "remote": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
-    #     # "branch": "",
-    #     # "pollInterval": 0,
-    #     # "pollCooldown": 0,
-    # },
+#    "linux_stable": {
+#        "kernel": {
+#            "remote": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+#            "branch": "",
+#        },
+#        "pollInterval": 0,
+#        "treeStableTimer": 0,
+#    },
 
-    # "linux_fast_test": {
-    #     "kernel": {
-    #         "remote": "https://github.com/KalleNiemi/linux-fast-test.git",
-    #         "branch": "main",
-    #     },
-    #     "modules": default_modules,
-    #     # "pollInterval": 20,
-    #     # "pollCooldown": 30,
-    #     "builderNames": ["linux-fast-test"],
-    #     "workerNames": ["Linux_Worker"],
-    #     "schedulerName": "scheduler-fast-test",
-    #     "schedulerType": "default",
-    # },
+     "linux_fast_test": {
+         "kernel": {
+             "remote": "https://github.com/KalleNiemi/linux-fast-test.git",
+             "branch": ["main"],
+         },
+         "modules": default_modules,
+         "pollInterval": 20,
+         "treeStableTimer": 30,
+         "builderNames": ["linux-fast-test"],
+         "workerNames": ["Linux_Worker"],
+         "scheduler_name": "scheduler-fast-test",
+         "schedulerType": "default",
+     },
 
      "linux_local_test": {
          "kernel": {
@@ -153,20 +155,20 @@ stable_branches = [
 for branch in stable_branches:
     branch = branch.replace(".", "_")
 
-    # projects[f"linux_stable_{branch}"] = {
-    #     "kernel": {
-    #         "remote": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
-    #         "branch": branch,
-    #     },
-    #     "modules": default_modules,
-    #     "pollInterval": 480,
-    #     "pollCooldown": 1100,
-    #     "builderNames": [f"linux_stable_{branch}"],
-    #     "workerNames": ["Linux_Worker"],
-    #     "schedulerName": f"scheduler-linux_stable_{branch}",
-    #     "schedulerType": "rolling_stable" if branch == "linux-rolling-stable" else "stable",
-    #     "workdir": "linux_stable",
-    # }
+    projects[f"linux_stable_{branch}"] = {
+        "kernel": {
+            "remote": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+            "branch": [branch],
+        },
+        "modules": default_modules,
+        "pollInterval": 480,
+        "treeStableTimer": 1100,
+        "builderNames": [f"linux_stable_{branch}"],
+        "workerNames": ["Linux_Worker"],
+        "scheduler_name": f"scheduler-linux_stable_{branch}",
+        "schedulerType": "rolling_stable" if branch == "linux-rolling-stable" else "stable",
+        "workdir": "linux_stable",
+    }
 
 
 for project_name in projects:
