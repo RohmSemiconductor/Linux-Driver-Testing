@@ -1068,7 +1068,7 @@ def build_deploy_kernel(project_name):
     get_timestamp(project_name)
     download_test_boards(project_name)
     ### Sanitychecks
-    # sanity_checks(project_name)
+    sanity_checks(project_name)
     ### Prepare and trigger
     copy_results_for_factories(project_name)
     trigger_test_factories(project_name)
