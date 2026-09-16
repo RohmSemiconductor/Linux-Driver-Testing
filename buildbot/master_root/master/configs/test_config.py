@@ -1,19 +1,19 @@
-ARM32_COMPILER_PATH = ""
-NFS_PATH = ""
-TFTPBOOT_PATH = ""
-WORKER_ROOT_PATH = ""
+ARM32_COMPILER_PATH = "/home/user01/Linux-Driver-Testing/compilers/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi/bin/"
+NFS_PATH = "/home/user01/nfs/"
+TFTPBOOT_PATH = "/var/lib/tftpboot/"
 
 ENABLE_IRC_REPORT = False
 ENABLE_GIT_BISECT = False
+ENABLE_RESULT_PUBLISH = False
+ENABLE_LOCALHOST = False
 
-ENABLE_LOCALHOST = True
 URLS = {
-    "default": "",
+    "default": "http://10.38.19.20:8010/",
     "localhost": "http://localhost:8010",
 }
 
 FACTORIES = [
-    # "pmic",
-    # "accelerometer",
-    # "addac",
+     "pmic",
+     "sensor",
+     "addac",
 ]
