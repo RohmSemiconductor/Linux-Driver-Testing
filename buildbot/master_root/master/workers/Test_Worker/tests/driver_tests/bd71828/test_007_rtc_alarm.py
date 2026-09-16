@@ -8,6 +8,7 @@ from rtc_class import rtc
 bd71828 = rtc(bd71828)
 
 def test_007_rtc_alarm(command):
+    bd71828.result['result_dir'] = 'PMIC'
     name = bd71828.board.data["rtc"]["component_rtc"]
 
     result = bd71828.rtc_set_and_test_alarm(command, name)

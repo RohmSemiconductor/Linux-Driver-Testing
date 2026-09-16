@@ -17,7 +17,7 @@ def test_003_out_of_range_voltages(command):
                 check_result(regulator_is_on)
 
                 if "volt_change_not_allowed_while_on" in regulators[regulator]: # and regulator_is_on["return"]:
-                    print(f"Cannot change regulator "{regulator}" voltage - out of range tests skipped")
+                    print(f"Cannot change regulator {regulator} voltage - out of range tests skipped")
                 else:
                     result, min, max = bd71828.get_min_max_volt(regulator)
 

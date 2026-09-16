@@ -18,7 +18,7 @@ def test_002_voltage_run(command):
             settings = bd71828.board.data["regulators"][regulator]["settings"]
             if "voltage" in settings.keys():
                 if "volt_change_not_allowed_while_on" in regulators[regulator]: # and regulator_is_on["return"]:
-                    print(f"Cannot change regulator "{regulator}" voltage - voltage run skipped")
+                    print(f"Cannot change regulator {regulator} voltage - voltage run skipped")
                 elif "range" not in settings["voltage"].keys():
                     print("Not a regulator")
                 else:
