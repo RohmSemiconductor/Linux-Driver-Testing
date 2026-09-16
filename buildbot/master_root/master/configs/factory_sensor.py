@@ -104,6 +104,7 @@ def run_accelerometer_tests(sensor_type:str ="accelerometer"):
                     finalize_product(factory_sensor_test, product, "sensor")
 
 
+set_factory_type(factory_sensor_test, 'sensor')
 run_accelerometer_tests()
 run_accelerometer_tests('generic_sensor')
 copy_temp_results(factory_sensor_test)
