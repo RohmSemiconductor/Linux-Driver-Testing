@@ -1089,4 +1089,9 @@ def build_deploy_kernel(project_name):
             publish_results_git(project_name, 'ADDAC')
 
 for project_name in projects:
-    build_deploy_kernel(project_name)
+    if not config.ENABLE_LOCALHOST:
+        if project_name != "linux_local_test":
+            build_deploy_kernel(project_name)
+    else:
+        if project_name == "linux_local_test":
+            build_deploy_kernel(project_name)
