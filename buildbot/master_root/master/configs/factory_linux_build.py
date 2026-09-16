@@ -1083,9 +1083,10 @@ def build_deploy_kernel(project_name):
         clean_local_results(project_name, 'Sensor', 30)
         clean_local_results(project_name, 'PMIC', 30)
         clean_local_results(project_name, 'ADDAC', 30)
-        publish_results_git(project_name, 'Sensor')
-        publish_results_git(project_name, 'PMIC')
-        publish_results_git(project_name, 'ADDAC')
+        if config.ENABLE_RESULT_PUBLISH:
+            publish_results_git(project_name, 'Sensor')
+            publish_results_git(project_name, 'PMIC')
+            publish_results_git(project_name, 'ADDAC')
 
 for project_name in projects:
     build_deploy_kernel(project_name)
