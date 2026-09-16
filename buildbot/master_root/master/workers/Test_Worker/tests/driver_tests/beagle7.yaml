@@ -3,8 +3,8 @@ targets:
     resources:
       USBSerialPort:
         match:
-          ID_SERIAL_SHORT: "A800HGAQ"
-          ID_USB_INTERFACE_NUM: '00'
+          ID_SERIAL_SHORT: "FT9NU7J1"
+          ID_USB_INTERFACE_NUM: '02'
     drivers:
       ManualPowerDriver:
         name: "example"
@@ -12,7 +12,7 @@ targets:
       ShellDriver:
         prompt: '.*(debian|root)@arm:.*'
         login_prompt: ' login: '
-        login_timeout: 100
+        login_timeout: 90
 #        post_login_settle_time: 1
         username: 'root'
         password: 'a'
