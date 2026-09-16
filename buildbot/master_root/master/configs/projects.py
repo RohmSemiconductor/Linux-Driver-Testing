@@ -31,7 +31,12 @@ from buildbot.plugins import util
 
 default_modules = {
     "remote": "https://github.com/RohmSemiconductor/Linux-Driver-Testing.git",
-    "branch": "dev-addac-test-kernel-modules",
+    "branch": "test-kernel-modules",
+}
+
+dev_modules = {
+    "remote": "https://github.com/RohmSemiconductor/Linux-Driver-Testing.git",
+    "branch": "topi_test-kernel-modules",
 }
 
 projects = {
