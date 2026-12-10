@@ -10,7 +10,6 @@ import re
 import shutil
 
 RESULT_ROOT = "/tmp/rohm_linux_driver_tests"
-RESULTS_DIR = os.path.join(RESULT_ROOT, "temp_results")
 
 KUNIT_SUITES = ("test_linear_ranges", "iio_test_gts")
 
@@ -43,10 +42,11 @@ def parse_props(args):
     return props
 
 
-def collect_run_files(results_dir=RESULTS_DIR, truncate=None):
+def collect_run_files(results_dir=None, truncate=None):
     """(artifacts, files) of the run: artifacts maps names to paths in the
     run folder (None when the file does not exist), files maps those paths to
     the content."""
+    results_dir = results_dir or os.path.join(RESULT_ROOT, "temp_results")
     artifacts, files = {}, {}
     for name, (dest, src) in RUN_FILES.items():
         text = read_text(os.path.join(results_dir, src), truncate)
@@ -166,14 +166,14 @@ def find_dts_files(product_dir):
     return found
 
 
-def record_component(work_dir, category, product, facts, result_root=RESULT_ROOT):
+def record_component(work_dir, category, product, facts, result_root=None):
     """Snapshot what the legacy runner has collected for a product so far.
 
     Run in the test factory just before the legacy finalize step, which moves
     these files and is skipped for some products. facts is a dict of the
     factory properties of the product (strings, as Buildbot has them).
     """
-    src = os.path.join(result_root, "temp_results_" + RESULT_DIRS[category])
+    src = os.path.join(result_root or RESULT_ROOT, "temp_results_" + RESULT_DIRS[category])
     dest = component_dir(work_dir, category, product)
     shutil.rmtree(dest, ignore_errors=True)
     os.makedirs(os.path.join(dest, "dts"))

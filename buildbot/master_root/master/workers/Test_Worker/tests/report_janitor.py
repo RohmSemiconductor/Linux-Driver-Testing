@@ -239,3 +239,9 @@ elif sys.argv[1] == 'dash_component':
     # dash_component <category> <product> [key=value ...]
     import dashboard_report
     dashboard_report.safe(dashboard_report.record_component, *sys.argv[2:])
+
+elif sys.argv[1] == 'dash_publish':
+    # dash_publish <repo_dir> <catalog_json> [key=value ...]
+    import dashboard_report
+    # a non-zero exit makes the (non-failing) step show a warning
+    sys.exit(0 if dashboard_report.safe(dashboard_report.publish, *sys.argv[2:]) else 1)
