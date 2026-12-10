@@ -260,6 +260,35 @@ never set those fields by hand.
 
 ## 4. Step-by-step TODO
 
+### Implementation status (read this first)
+
+Phases A-E and retention are implemented in small local commits (see
+`git log`), all behind `ENABLE_DASHBOARD_PUBLISH = False`. Nothing could be run
+on a real Buildbot/labgrid/board setup during development: the worker-side
+code has unit and local-bare-repository tests (`Test_Worker/tests/dashboard_selftest`),
+the Buildbot step definitions were only syntax-checked and reviewed. Tick the
+boxes below only after the real-system checks (T5, E8) have passed. Where the
+implementation differs from the step text below, the implementation is the truth:
+
+- One `tests.jsonl` in the work folder (the conftest hook appends to it)
+  instead of one file per lg-log directory (C1-C3).
+- Build/boot/kunit stages are derived at publish time from the main build's
+  properties and the test records; there are no separate B2/B3 steps.
+- `dash_component` snapshots a product's files before `finalize_product`
+  moves them, instead of reading the live folders at publish time (B4/B5).
+- If the kernel commit cannot be resolved at `dash_init`, the run is still
+  published with `commit: null` (the format allows it); the older text that
+  says such a run must not be published no longer applies.
+- `Test_Linux` is in `DASHBOARD_STREAMS`; check that the dashboard's
+  `site-config.json` stream list handles it.
+- Bisect (E): the `running` state is not recorded, the run gets its bisect
+  entry when the chain ends (`success`, `cannot_start`, `failed`). A bisect
+  whose chain dies stays without an entry.
+- Retention (D4): `prune.py` is run by `dash_publish` at most once a day
+  (stamp `/tmp/rohm_linux_driver_tests/dashboard_last_prune`), not by a
+  separate step or cron.
+
+
 Order matters; each numbered step is small enough for its own commit. Steps
 marked (P) are on the worker/pytest side, (M) are buildbot master config.
 
