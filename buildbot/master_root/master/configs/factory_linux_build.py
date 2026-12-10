@@ -52,6 +52,12 @@ def doStepIf_dtc_boneblack(step):
     else:
         return False
 
+def doStepIf_convert_boneblack_dts(step):
+    # The dtb in tftpboot is only valid for this build when the kernel and
+    # the dtc step succeeded. Otherwise it is left over from an earlier build.
+    return (step.getProperty('kernel_build_failed') != 'True' and
+            step.getProperty('boneblack_dts_failed') != 'True')
+
 def doStepIf_dtc_boneblack_old_dir(step):
     if step.getProperty('kernel_build_failed') != 'True':
         if check_boneblack_old_dir(step) == 'True':
@@ -255,7 +261,9 @@ def copy_kernel_binaries_to_tftpboot(project_name):
     project['factory'].addStep(steps.ShellCommand(
         command=["dtc", "-i", "dtb", "-O", "dts", "-f", "/var/lib/tftpboot/am335x-boneblack.dtb",
                  "-o", "/tmp/rohm_linux_driver_tests/temp_results/converted_am335x-boneblack.dtb.dts"],
-        name="Convert BeagleBone .dtb to .dts"
+        name="Convert BeagleBone .dtb to .dts",
+        doStepIf=doStepIf_convert_boneblack_dts,
+        hideStepIf=skipped
         ))
 
 def update_test_kernel_modules(project_name):
