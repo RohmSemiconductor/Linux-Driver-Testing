@@ -685,9 +685,12 @@ def dts_report(_factory, product, test_dts='default'):
             name=product+": write dts build fail to report"
             ))
 
-def doStepIf_finalize_product(step, product):
+def product_applies(step, product):
+    """True when the product is tested with this kernel (not too old for it)."""
     projects = ["linux_rohm_devel", "test_linux", "linux_fast_test", "linux_local_test"]
+    return step.getProperty('project') in projects or check_tag(step, product) == True
 
+def doStepIf_finalize_product(step, product):
     if step.getProperty('preparation_step_failed') == 'True':
         return False
     elif step.getProperty('iio_generic_buffer_found') == 'False' and step.getProperty('factory_type') == 'sensor':
@@ -697,12 +700,42 @@ def doStepIf_finalize_product(step, product):
     elif step.getProperty('git_bisecting') == 'True':
         return False
 
-    if step.getProperty('project') in projects or check_tag(step, product) == True:
-        return True
-    else:
-        return False
+    return product_applies(step, product)
+
+DASHBOARD_CATEGORIES = {'PMIC': 'pmic', 'sensor': 'sensor', 'ADDAC': 'addac'}
+
+def record_dashboard_component(_factory, product, result_dir):
+    """Snapshot the product's results for the dashboard before they are finalized.
+
+    The legacy finalize step is skipped for some products and moves the
+    files, so the dashboard takes its own copy here. Runs for every product.
+    """
+    @util.renderer
+    def applicable(props):
+        return str(product_applies(props, product))
+
+    dts_ids = ['default'] + list(check_dts_tests(product))
+    facts = [
+        util.Interpolate('applicable=%(kw:a)s', a=applicable),
+        util.Interpolate('do_steps=%(prop:' + product + '_do_steps:-)s'),
+        util.Interpolate('login_failed=%(prop:' + product + '_login_failed:-)s'),
+        util.Interpolate('dts_fail=%(prop:' + product + '_dts_fail:-)s'),
+    ] + [util.Interpolate('dts_make_passed_' + d + '=%(prop:' + product + '_' + d + '_dts_make_passed:-)s')
+         for d in dts_ids]
+    _factory.addStep(steps.ShellCommand(
+        command=["python3", "report_janitor.py", "dash_component",
+                 DASHBOARD_CATEGORIES[result_dir], product] + facts,
+        workdir="../tests",
+        name="Record dashboard report: " + product,
+        doStepIf=dashboard_enabled,
+        hideStepIf=skipped,
+        flunkOnFailure=False,
+        haltOnFailure=False,
+        warnOnFailure=False
+        ))
 
 def finalize_product(_factory, product, result_dir):
+    record_dashboard_component(_factory, product, result_dir)
     doStepIf_finalize_product_partial = functools.partial(doStepIf_finalize_product, product=product)
     _factory.addStep(steps.ShellCommand(
         command=["python3", "report_janitor.py", "finalize_product",
