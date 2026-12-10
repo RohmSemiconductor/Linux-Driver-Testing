@@ -733,6 +733,28 @@ def copy_temp_results(_factory):
 ###### git result functions, doStepIf_'s and extract_ functions
 
 
+####### Dashboard publishing helpers
+def dashboard_source(builder):
+    """kernel.source the builder is published with, None if it is not published."""
+    if builder in config.DASHBOARD_STREAMS:
+        return config.DASHBOARD_STREAMS[builder]
+    if builder and builder.startswith(config.DASHBOARD_STABLE_PREFIX):
+        return "stable"
+    return None
+
+def dashboard_enabled(step):
+    """True when a step that collects data for the dashboard should run.
+
+    Used by the main builder and by the test factories (whose builder name
+    says nothing about the published builder); the data collecting code
+    itself does nothing when the main builder has not started a dashboard run.
+    """
+    return config.ENABLE_DASHBOARD_PUBLISH and step.getProperty('git_bisecting') != 'True'
+
+def dashboard_publish_enabled(step):
+    """True when the main builder should publish the finished run to the dashboard."""
+    return dashboard_enabled(step) and dashboard_source(step.getProperty('buildername')) is not None
+
 def doStepIf_git_push(step):
     if not step.getProperty('git_bisecting'):
         return True
