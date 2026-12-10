@@ -637,8 +637,14 @@ the result can be wrong.
 
 ### 8.4 Questions to verify on the real system (before E4/E5)
 
-- **Q7a** Is `ENABLE_GIT_BISECT` on in production, and is `bisect_good_commits.py`
-  current? A stale good commit makes bisects slow or wrong.
+- Resolved, **Q7a**: `ENABLE_GIT_BISECT` is on in production.
+  `bisect_good_commits.py` is rewritten whenever a build passes everything
+  (`save_good_commit`), and only one build per release runs at a time, so the
+  saved good commit of a running build is the last passing build of that
+  release. The saved value is used as `last_good_commit`; E5 still converts it
+  with `git rev-parse` to a full SHA. If a stream has never passed, there is no
+  entry: the bisect is `cannot_start` and the dashboard shows it as
+  `inconclusive` ("no known good commit").
 - Resolved, **Q7b**: every bisect sub-build runs the same full set of tests as
   the failing build did. A bisect therefore takes (number of steps) x (one full
   build + test cycle), so the entry stays `running` for hours; this is why the
