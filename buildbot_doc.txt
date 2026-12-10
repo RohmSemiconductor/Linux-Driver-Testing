@@ -142,3 +142,36 @@ factories.py is not really a python script that can run if statements to skip or
 ##### DRIVER TESTS #####
 
 Linux-Driver-Testing/buildbot/worker_root/worker1/tests/ is the location of the tests
+
+##### DASHBOARD PUBLISHING #####
+
+Results of finished builds can be published to the static dashboard
+(GitHub Pages repository git@github.com:M-Vaittinen/test-web.git, branch main).
+The master and Test_Worker must run on the same host, because they share
+/tmp/rohm_linux_driver_tests/ (work folder, lock file, log dashboard_report.log).
+
+One-time setup on the buildbot machine (as the buildbot user):
+
+  git clone git@github.com:M-Vaittinen/test-web.git <DASHBOARD_REPO_DIR>
+  cd <DASHBOARD_REPO_DIR>
+  git config user.name  "<name of the bot>"
+  git config user.email "<email of the bot>"
+  git push --dry-run origin main      # must work without a prompt
+
+The push needs a credential with write access to that one repository, for
+example a deploy key (GitHub: repository Settings -> Deploy keys -> allow write
+access) configured in ~/.ssh/config for the buildbot user.
+
+Configuration is in configs/test_config.py:
+  ENABLE_DASHBOARD_PUBLISH   False by default; True turns publishing on
+  DASHBOARD_REPO_DIR         the clone above (a relative path is relative to workers/Test_Worker/tests)
+  DASHBOARD_STREAMS          builder name -> kernel source shown on the dashboard
+  DASHBOARD_STABLE_PREFIX    builders with this prefix are published as "stable"
+Repository URL, branch and folders are read from <DASHBOARD_REPO_DIR>/config/project.json,
+so moving the pages to another repository is a change of that file and a new clone.
+
+Publishing never changes a build result; problems are written to
+/tmp/rohm_linux_driver_tests/dashboard_report.log and runs that fail validation are
+kept in /tmp/rohm_linux_driver_tests/dashboard_failed/. Expired logs are pruned
+once a day by the publish step. Bisect results are added to the published run
+by the "Report git bisect results to the dashboard" step.
