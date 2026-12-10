@@ -230,3 +230,7 @@ elif sys.argv[1] == 'get_timestamp':
     date = date.strftime('%Y_%m_%d_%H%M%S')
     print(date)
 
+elif sys.argv[1] == 'dash_init':
+    # dash_init <repo_dir> <project> <source> <ref> <revision> <branch> <kernel_dir>
+    import dashboard_report
+    dashboard_report.safe(dashboard_report.start_run, *sys.argv[2:9])

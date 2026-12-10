@@ -43,6 +43,26 @@ def initialize_test_report(project_name):
         doStepIf=util.Property('git_bisecting') != 'True'
     ))
 
+def initialize_dashboard_report(project_name):
+    project = projects[project_name]
+
+    project["factory"].addStep(steps.ShellCommand(
+        command=["python3", "report_janitor.py", "dash_init", config.DASHBOARD_REPO_DIR,
+                 project["builderNames"][0],
+                 dashboard_source(project["builderNames"][0]) or "development",
+                 util.Property('commit-description', default=""),
+                 util.Property('revision', default=""),
+                 util.Property('branch', default=""),
+                 util.Interpolate("%(prop:builddir)s/build")],
+        workdir="../../Test_Worker/tests",
+        name="Initialize dashboard report",
+        hideStepIf=skipped,
+        flunkOnFailure=False,
+        haltOnFailure=False,
+        warnOnFailure=False,
+        doStepIf=dashboard_enabled
+    ))
+
 def doStepIf_dtc_boneblack(step):
     if step.getProperty('kernel_build_failed') != 'True':
         if check_boneblack_old_dir(step) != 'True':
@@ -140,6 +160,7 @@ def build_kernel_arm32(project_name):
         ))
 
     initialize_test_report(project_name)
+    initialize_dashboard_report(project_name)
 
     ### Copy Linux stable config
     project['factory'].addStep(steps.FileDownload(

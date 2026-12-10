@@ -69,3 +69,22 @@ def init_run(kernel, work_dir=WORK_DIR):
 def run_started(work_dir=WORK_DIR):
     """True when init_run has been done, so the collectors have a run to feed."""
     return os.path.isfile(os.path.join(work_dir, "run.json"))
+
+
+def start_run(repo_dir, project, source, ref, revision, branch, kernel_dir):
+    """Command entry: record the kernel under test and start the collection.
+
+    revision is what Buildbot reports; it is resolved to a full SHA in the
+    kernel checkout. If that fails the run is still started with commit None
+    (the publisher then reports the run as unknown instead of dropping it).
+    """
+    commit = None
+    try:
+        commit = load_writer(repo_dir).normalize_commit(revision, kernel_dir)
+    except Exception as e:
+        log("cannot resolve revision %r in %s: %r" % (revision, kernel_dir, e))
+
+    def none_if_empty(v):
+        return None if v in (None, "", "None") else v
+    init_run({"source": source, "project": project, "ref": none_if_empty(ref),
+              "commit": commit, "branch": none_if_empty(branch)})
