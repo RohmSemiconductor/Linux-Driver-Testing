@@ -210,7 +210,7 @@ Manifest content to derive (field names per `build_manifest(spec)`):
 | `kernel.project` | builder name = `projects[...]["builderNames"][0]` (e.g. `linux-next`, `Linux_Mainline`, `linux_stable_linux-6_18_y`, `linux-rohm-devel`). These strings are the stream keys in `test-web/site/site-config.json`; they must match exactly. |
 | `kernel.source` | map from project: `linux-next` -> `linux-next`, `Linux_Mainline` -> `mainline`, `linux_stable_*` -> `stable`, `linux-rohm-devel` -> `development`; `Test_Linux` and `linux-local-test` -> `development` (they publish like in the legacy code; the dashboard adds a card for a builder not listed in `site-config.json` automatically, using the builder name as label; add a labelled `streams` entry there if wanted). `linux-fast-test` never publishes. Put the map in `test_config.py` or a small dict in the new module. |
 | `kernel.ref` | property `commit-description` (the `git describe` result, e.g. a tag or `next-2026...`). |
-| `kernel.commit` | property `revision` (must be a full SHA, 40 or 64 hex; abbreviations are rejected; see Q1). |
+| `kernel.commit` | property `revision` (always pass it through `normalize_commit`, see Q1). |
 | `kernel.branch` | property `branch`. |
 | `stages` build | pass unless `kernel_build_failed`, `overlay_merger_build_failed` or `chipselect_spi0_dtbo_build_failed` is `True` (stage `details` = which one; error text goes to `summary.txt`). |
 | `stages` boot | the sanity check login to the first board (`sanitycheck_login_failed`, `sanitycheck_login_tried`). `not_run` if build failed or login was never tried. |
@@ -227,15 +227,16 @@ never set those fields by hand.
 
 ## 3. Open questions to verify on the real system (answer before coding the step that depends on them)
 
-- **Q1** (dashboard side decided) The dashboard accepts a full SHA of 40 hex
-  characters (SHA-1) or 64 (SHA-256), lower case; abbreviations are rejected.
-  Still to verify on the real system: is the buildbot property `revision` a
-  full SHA in all projects (including stable, linux-next and git-poller
-  builds from the Rohm drivers repository)? If it can be abbreviated or
-  mixed case, the producer must normalise it before publishing: lower-case it
-  and resolve it in the kernel tree with `git rev-parse <revision>`. If that
-  fails, do not publish the run (`kernel.commit` is mandatory for real runs):
-  fail the dashboard step and log it.
+- Resolved, **Q1** (no need to know what `revision` contains): the dashboard
+  accepts only a full SHA (40 hex, or 64 for SHA-256), lower case. The
+  producer always runs the value through `resultwriter.normalize_commit(revision,
+  kernel_repo_dir)` (test-web, done): a full SHA is only lower-cased, anything
+  else is resolved with `git rev-parse --verify <value>^{commit}` in the
+  kernel tree (`<Linux_Worker>/<builder>/build`). If that fails, the dashboard
+  step logs the error and does **not** publish the run (`kernel.commit` is
+  mandatory for real runs); the legacy publishing is not affected. The same
+  helper is used for the bisect SHAs (E5). Log the raw `revision` value in
+  the first real runs, to see whether it ever needed resolving.
 - **Q3** (no decision needed, only a check on a real result folder) Which dts
   files exist after a run, and under which names. From the code
   (`collect_dmesg_and_dts`, `copy_generated_dts` in `factory_helpers.py`):
