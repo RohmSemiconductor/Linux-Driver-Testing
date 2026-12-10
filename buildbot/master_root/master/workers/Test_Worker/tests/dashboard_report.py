@@ -24,6 +24,8 @@ LOCK_PATH = os.path.join(RESULT_ROOT, "dashboard_git.lock")
 DRIVER_TESTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "driver_tests")
 GIT_TIMEOUT = 180
 PUSH_ATTEMPTS = 3
+PRUNE_STAMP = os.path.join(RESULT_ROOT, "dashboard_last_prune")
+PRUNE_INTERVAL = 24 * 3600
 
 
 def log(msg):
@@ -199,6 +201,41 @@ def publish_run(repo_dir, spec, files, writer):
     return manifest["run_id"]
 
 
+def prune_if_due(repo_dir, now=None):
+    """Apply the retention policy (tools/prune.py) at most once a day.
+
+    The caller holds the lock. Does nothing when pruning removes nothing.
+    """
+    now = time.time() if now is None else now
+    try:
+        if now - os.path.getmtime(PRUNE_STAMP) < PRUNE_INTERVAL:
+            return
+    except OSError:
+        pass
+    repo = os.path.abspath(repo_dir)
+    cfg = read_json(os.path.join(repo, "config", "project.json"))
+    # Marked first so that a failing prune is not retried by every build.
+    with open(PRUNE_STAMP, "w") as stamp:
+        stamp.write(str(now))
+    git(repo, "pull", "--rebase", "origin", cfg["branch"])
+    data_root = os.path.join(repo, cfg["data_dir"])
+    done = subprocess.run([sys.executable, os.path.join(repo, "tools", "prune.py"), data_root, "--apply"],
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if done.returncode != 0:
+        log("prune failed:\n" + done.stdout)
+        return
+    if git(repo, "status", "--porcelain", cfg["data_dir"]).strip():
+        check = subprocess.run([sys.executable, os.path.join(repo, "tools", "validate.py"),
+                                data_root, "--expect", "real"],
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        if check.returncode != 0:
+            log("validation failed after prune, changes dropped:\n" + check.stdout)
+            git(repo, "checkout", "--", cfg["data_dir"])
+            return
+        push_changes(repo, cfg["branch"], cfg["data_dir"], "Prune expired logs")
+        log("pruned expired logs")
+
+
 def with_lock(func, *args):
     """Run func while holding the dashboard git lock (shared with bisect updates)."""
     os.makedirs(RESULT_ROOT, exist_ok=True)
@@ -221,6 +258,7 @@ def publish(repo_dir, catalog_json, *props_args, work_dir=None):
         log("collecting failed, publishing an empty run:\n" + traceback.format_exc())
         spec, files = fallback_spec(read_json(os.path.join(work_dir, "run.json")))
     run_id = with_lock(publish_run, repo_dir, spec, files, writer)
+    safe(with_lock, prune_if_due, repo_dir)
     # read by the Buildbot step, which keeps it for the bisect update
     print("dashboard_run_id=" + run_id)
 

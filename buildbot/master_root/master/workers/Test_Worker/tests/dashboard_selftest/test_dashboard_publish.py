@@ -45,6 +45,7 @@ class PublishTest(unittest.TestCase):
         dr.WORK_DIR = self.work
         dr.LOCK_PATH = os.path.join(t, "lock")
         dr.RESULT_ROOT = t
+        dr.PRUNE_STAMP = os.path.join(t, "last_prune")
         dashboard_collect.RESULT_ROOT = t
         os.makedirs(os.path.join(t, "temp_results"))
         self.sha = subprocess.run(["git", "-C", self.clone, "rev-parse", "HEAD"],
@@ -82,6 +83,22 @@ class PublishTest(unittest.TestCase):
         manifest = self.manifest()
         self.assertEqual(manifest["kernel"]["commit"], self.sha)
         self.assertEqual(manifest["stages"][0]["status"], "pass")
+
+    def commits(self):
+        return int(subprocess.run(["git", "--git-dir", self.bare, "rev-list", "--count", "main"],
+                                  capture_output=True, text=True).stdout)
+
+    def test_prune_runs_once_a_day_and_keeps_newest_run(self):
+        self.start()
+        dr.publish(self.clone, json.dumps(CATALOG), *OK_PROPS, work_dir=self.work)
+        self.assertTrue(os.path.exists(dr.PRUNE_STAMP))
+        before = self.commits()
+        stamp = os.path.getmtime(dr.PRUNE_STAMP)
+        dr.prune_if_due(self.clone, now=stamp + 100)
+        self.assertEqual(os.path.getmtime(dr.PRUNE_STAMP), stamp)  # not due yet
+        dr.prune_if_due(self.clone, now=stamp + 400 * 86400)       # due, the only run is kept
+        self.assertGreater(os.path.getmtime(dr.PRUNE_STAMP), stamp)
+        self.assertEqual(self.commits(), before)
 
     def test_failed_component_is_published_with_dmesg(self):
         self.start()
