@@ -26,8 +26,8 @@ Decisions already made by the owner:
 - Per-test results come from a pytest hook in `driver_tests/conftest.py` that
   writes one JSON line per test. No change to the buildbot test steps is
   needed for that.
-- First version publishes run results only. Bisect results are a later phase
-  (section 8).
+- First version publishes run results only. Bisect results are phase E
+  (section 8), done after the first version works.
 - Kernel config, device trees and UART logs are published as they are.
 - The dashboard publishes exactly the builds the legacy reporting publishes
   (`factory_linux_build.publish_results_git` and the end of
@@ -244,7 +244,7 @@ never set those fields by hand.
   entry of each product, and where the variant dts file of a dts-test is
   generated (it is built by the `dts_tests` step, see `generate_dts` /
   `copy_generated_dts` in `factory_helpers.py`).
-- **Q7** Bisect sub-builds (later phase): see section 8.
+- **Q7** Bisect (phase E): the questions Q7a-Q7c are in section 8.4.
 
 ---------------------------------------------------------------------------
 
@@ -539,39 +539,122 @@ that do not need them:
 
 ---------------------------------------------------------------------------
 
-## 8. Later phase: bisect results (not in the first version)
+## 8. Phase E: bisect results (after the first version works)
 
-Facts from the code, so the later work starts from the right place:
+Decisions (user): the run is published at once and the bisect result is added
+later (no holding of the publish); scope is `any_failure` as today, because the
+tests depend on each other and running only the failed test would not work;
+confidence stays `unverified`. Keep the change small: no change to how bisect
+decides, only to where its result goes.
+
+### 8.1 Facts from the code
 
 - Bisect is enabled by `ENABLE_GIT_BISECT` and runs inside the main builder
-  after the test factories (`git_bisect`). It re-triggers the builder with
-  `git_bisecting='True'`; in those sub-builds `initialize_test_report`,
-  `get_timestamp`, `finalize_product` and publishing are skipped, so no run
-  must be published for them (`dashboard_enabled` handles this).
-- The final result is written by `report_janitor.py bisect_result` into
-  `test-results/<branch>/<timestamp>_<builder>/summary.txt` from `git bisect`
-  output (`git_bisect_output`, `git_bisect_state` = `success`, `failed`,
-  `cannot_start`). The Trigger steps for bisect do not set
-  `waitForFinish`, and the publish step renames the folder with
-  `_PASSED`/`_FAILED`, so it must be checked on the real system **when** the
-  bisect result is available relative to the publish step (it may arrive
-  after the run was already pushed).
-- Today bisect starts on any failure; it does not know which test failed.
+  after the test factories (`git_bisect`, added before the publish step).
+  The main build runs `git bisect start/good/bad`; the `extract_git_bisect_output`
+  function sets `git_bisect_state`: `running`, `cannot_start` (no good/bad
+  commit, e.g. no good commit saved yet), `failed` (git error or unknown
+  output) or `success`.
+- If the state is `running`, `Trigger` starts a new build of the same builder
+  with `git_bisecting='True'` (no `waitForFinish`, priority 10) and the main
+  build goes on, so the main build **publishes while the bisect is still
+  running**. Each sub-build builds and tests one commit, answers `git bisect
+  good/bad` and triggers the next one, carrying the properties along through
+  `set_properties` (`timestamp`, `timestamped_dir`, ...). Sub-builds skip
+  `initialize_test_report`, `get_timestamp`, `finalize_product`, dmesg/dts
+  collection and publishing.
+- The last sub-build (state `success`) and the main build (state
+  `cannot_start`/`failed`) run `report_janitor.py bisect_result`, which only
+  appends the `git bisect` text to the old
+  `test-results/<branch>/<timestamp>_<builder>/summary.txt`. The good commit
+  comes from `bisect_good_commits.py` (written by `bisect_good_commit.py` when
+  a run passes all tests); for linux-next the good side is the `stable` branch.
+- Seen while reading, **not** fixed in this work: the non-next trigger and
+  start conditions ignore `addac_single_test_failed` (the next variant has
+  it) and the non-next report is written for PMIC and Sensor only.
 
-Steps for later (do not start before the first version works):
+### 8.2 Target
 
-- [ ] **E1** Decide: publish the run with `bisects: []`, then add the bisect
-      entry later (re-run `write_run` for the same run id with the same
-      files + `artifacts/bisect.txt`, `rebuild_index`, validate, commit,
-      push), or hold the publish until the bisect finishes.
-- [ ] **E2** Map `git_bisect_state`: `success` -> status `found` with
-      `first_bad_commit` parsed from the line `<sha> is the first bad commit`;
-      `failed` -> `failed`; `cannot_start` -> `inconclusive`;
-      `scope: "any_failure"`, `confidence: "unverified"`; save the output once
-      in `artifacts/bisect.txt`.
-- [ ] **E3** Per-test bisect: needs the bisect step to run only the failing
-      test (the tests are individual files now, so a bisect script can run
-      just `<product>/<test file>`); then use `scope: "test"` with `targets`.
+The run is published as before. In its manifest `bisects` has one entry:
+
+| situation at publish time | entry |
+|---|---|
+| bisect not enabled / run passed / sub-build | `bisects: []` |
+| `git_bisect_state == 'running'` | `status: running`, `scope: any_failure`, `bad_ref` = the tested revision, `last_good_commit` = the saved good commit (full SHA), `good_ref` = branch name or `next/stable` |
+| `cannot_start` | `status: inconclusive`, `note` = reason (for example "no known good commit") |
+| `failed` | `status: failed`, output saved |
+
+When the last sub-build ends, the same entry is updated in place: `success` ->
+`found` with `first_bad_commit`, `commit_title`, `commit_author`,
+`commit_date` and `log: artifacts/bisect.txt` (the whole `git bisect` output);
+`failed`/`cannot_start` -> `failed`/`inconclusive`. The dashboard already
+renders this (Bisect section, "suspected commit", and the index flags a stream
+whose consecutive runs point at the same commit); the text there already says
+the result can be wrong.
+
+### 8.3 Steps
+
+- [ ] **E1** test-web: add `resultwriter.set_bisect(data_dir, run_id, bisect,
+      log_text)`: reads `runs/<run_id>/manifest.json`, replaces `bisects`,
+      writes `artifacts/bisect.txt`, `rebuild_index`, validates. Add it to the
+      producer guide. (I can do this in test-web once you approve.)
+- [ ] **E2** `dashboard_publisher.py` (phase A module): add the command
+      `bisect-result <stream> <run_id> <state> <output-file>`. It parses the
+      `git bisect` output: the line `<40-hex> is the first bad commit`, then
+      `Author:`, `Date:` and the first indented line (the commit title). If
+      the state is `success` but nothing can be parsed, store the output and
+      set `failed` with a note. Date is converted to UTC ISO.
+- [ ] **E3** Locking: `publish_run` and `bisect-result` both modify and push the
+      same clone, and a bisect finishes at an arbitrary time while a normal
+      build may publish. Take an exclusive `fcntl.flock` on a lock file next
+      to the clone for the whole "pull --rebase, write, validate, commit, push"
+      sequence in both commands. (Both run on the same host, see section 2.)
+- [ ] **E4** Main build, publish step (phase D): build the `bisects` entry from
+      the table in 8.2 using `git_bisect_state` and the properties below.
+      Missing good commit -> `inconclusive`.
+- [ ] **E5** `git_bisect()` in `factory_linux_build.py`, both variants: add
+      the properties `dashboard_run_id`, `dashboard_stream`, `bisect_bad_sha`
+      and `bisect_good_sha` to the `Trigger` `set_properties` so every
+      sub-build can address the run. `bisect_bad_sha` is `git rev-parse HEAD`
+      of the main build (before `git bisect start`; this is the same value as
+      `revision`, Q1). `bisect_good_sha` is `git rev-parse <good_commit>`
+      (linux-next: `git rev-parse stable`), so a name or abbreviated value is
+      always turned into a full SHA.
+- [ ] **E6** Add a step after the existing `Report git bisect results`: run
+      `dashboard_publisher.py bisect-result ...` with the same `doStepIf`
+      (`doStepIf_git_bisect_report` / `_next`), only when
+      `ENABLE_DASHBOARD_PUBLISH`, and with `flunkOnFailure=False`. Pass the
+      `git_bisect_output` through a file, not a command line argument (it is
+      long). Check that the lock (E3) makes it safe against a parallel publish.
+- [ ] **E7** Tests on a development machine (no boards needed): feed saved
+      `git bisect` outputs (success, cannot_start, failed) to the parser;
+      run `set_bisect` on sample data and the validator; run two processes
+      that take the lock at the same time on a temporary clone.
+- [ ] **E8** Real system check (Q7 below), then a real bisect on a deliberately
+      broken commit in `Test_Linux`.
+
+### 8.4 Questions to verify on the real system (before E4/E5)
+
+- **Q7a** Is `ENABLE_GIT_BISECT` on in production, and is `bisect_good_commits.py`
+  current? A stale good commit makes bisects slow or wrong.
+- **Q7b** Do the bisect sub-builds run the complete test set for every commit,
+  or something smaller? (Affects only how long the status stays `running`.)
+- **Q7c** Is a second bisect for the same builder started while one is still
+  `running` (two failing releases in a row)? If yes, two results may arrive
+  for different run ids; the properties in E5 keep them apart, but the
+  repository state under `build/` is shared, which is already the case today.
+
+### 8.5 Further development (not part of Phase E)
+
+- Require that the same test fails during the bisect (compare per-test
+  results of each sub-build against the failing test of the original run), so
+  that two independent problems do not disturb the result. Needs the per-test
+  results of phase C in the sub-builds and a "good only if the target test
+  passes" rule. Then `scope: "test"` with `targets`.
+- Running only the failing test is **not** possible without test dependency
+  information (later tests need earlier ones to have run).
+- `confidence: "reproduced"`: after `success`, build and test the found commit
+  and its parent. Costs two extra build+test cycles per bisect.
 
 ---------------------------------------------------------------------------
 
