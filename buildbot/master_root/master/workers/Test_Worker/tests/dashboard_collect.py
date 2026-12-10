@@ -186,3 +186,139 @@ def record_component(work_dir, category, product, facts, result_root=RESULT_ROOT
         shutil.copyfile(path, os.path.join(dest, "dts", dts_id + ".dts"))
     with open(os.path.join(dest, "facts.json"), "w") as f:
         json.dump(facts, f, indent=1)
+
+
+def read_records(work_dir):
+    """Per-test records written by the pytest hook; bad lines are ignored."""
+    records = []
+    try:
+        with open(os.path.join(work_dir, "tests.jsonl"), encoding="utf-8") as f:
+            for line in f:
+                try:
+                    records.append(json.loads(line))
+                except ValueError:
+                    pass
+    except OSError:
+        pass
+    return records
+
+
+def load_facts(work_dir, category, product):
+    """Facts recorded by dash_component, None if the product has no record."""
+    try:
+        with open(os.path.join(component_dir(work_dir, category, product), "facts.json")) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def _test_status(recs):
+    """One status from the records of a test file (setup/call/teardown, many tests)."""
+    outcomes = [r.get("outcome") for r in recs]
+    if "failed" in outcomes:
+        return "fail"
+    if "passed" in outcomes:
+        return "pass"
+    return "skip" if "skipped" in outcomes else "unknown"
+
+
+def expected_tests(driver_tests_dir, product, dts_tests, list_files):
+    """[(dts id, file name)] the build ran or would have run for the product."""
+    tests = []
+    base = os.path.join(driver_tests_dir, product)
+    try:
+        tests += [("default", n) for n in list_files(base)]
+    except OSError:
+        pass
+    for dts in dts_tests:
+        try:
+            tests += [(dts, n) for n in list_files(os.path.join(base, "dts", dts))]
+        except OSError:
+            pass
+    return tests
+
+
+def build_component(work_dir, category, comp, records, driver_tests_dir, list_files,
+                    truncate=None):
+    """(component spec, files) for one tested product.
+
+    comp is {"id": ..., "dts_tests": [...]}. A product the factory never
+    reported on (the build stopped before it) has all its tests not_run.
+    """
+    product = comp["id"]
+    base = "categories/%s/%s" % (category, product)
+    cdir = component_dir(work_dir, category, product)
+    facts = load_facts(work_dir, category, product)
+    files = {}
+    entry = {"id": product, "name": product.upper().replace("_", "-"),
+             "devicetrees": [], "tests": []}
+
+    def copy(src_name, dest, limit=True):
+        text = read_text(os.path.join(cdir, src_name), truncate if limit else None)
+        if text is None:
+            return None
+        files[dest] = text
+        return dest
+
+    # device trees: all collected ones, plus failed ones that left no file
+    dts_files = {}
+    try:
+        for name in sorted(os.listdir(os.path.join(cdir, "dts"))):
+            dts_files[name[:-len(".dts")]] = name
+    except OSError:
+        pass
+    status_of = {k[len("dts_make_passed_"):]: v for k, v in (facts or {}).items()
+                 if k.startswith("dts_make_passed_")}
+    for dts_id in ["default"] + [d for d in comp["dts_tests"]]:
+        if dts_id not in dts_files and status_of.get(dts_id) != "False":
+            continue
+        build = {"True": "pass", "False": "fail"}.get(status_of.get(dts_id), "unknown")
+        entry["devicetrees"].append({
+            "id": dts_id, "name": dts_id,
+            "file": copy("dts/" + dts_files[dts_id], base + "/dts/%s.dts.txt" % dts_id, False)
+            if dts_id in dts_files else None,
+            "description": "Generated test device tree" if dts_id == "default"
+            else "Variant device tree for dts-specific tests",
+            "build_status": build})
+
+    applicable = (facts or {}).get("applicable") != "False"
+    by_test = {}
+    for r in records:
+        if r.get("product") == product:
+            by_test.setdefault((r.get("dts", "default"), r.get("file")), []).append(r)
+    for dts_id, fname in expected_tests(driver_tests_dir, product, comp["dts_tests"], list_files):
+        stem = fname[:-3] if fname.endswith(".py") else fname
+        test = {"id": stem}
+        if dts_id != "default":
+            test["devicetree"] = dts_id
+        recs = by_test.get((dts_id, fname), [])
+        if not applicable:
+            test["status"] = "not_applicable"
+        elif recs:
+            test["status"] = _test_status(recs)
+            test["duration_seconds"] = round(sum(r.get("duration") or 0 for r in recs
+                                                 if r.get("when") == "call"), 3)
+            text = "\n".join(r["failure_text"] for r in recs if r.get("failure_text"))
+            if text:
+                suffix = "" if dts_id == "default" else "." + dts_id
+                rel = base + "/%s%s.log.txt" % (stem, suffix)
+                files[rel] = truncate(text) if truncate else text
+                test["log"] = rel
+        else:
+            test["status"] = "not_run"
+        entry["tests"].append(test)
+
+    if facts is not None and applicable:
+        if facts.get("login_failed") == "True":
+            entry["failure_kind"] = "infrastructure"
+            entry["failure_message"] = "Login to the test board failed"
+        elif facts.get("dts_fail") == "True":
+            entry["failure_kind"] = "build"
+            failed = [d["id"] for d in entry["devicetrees"] if d["build_status"] == "fail"]
+            entry["failure_message"] = "Device tree build failed" + (
+                ": " + ", ".join(failed) if failed else "")
+    failing = bool(entry.get("failure_kind")) or any(t["status"] == "fail" for t in entry["tests"])
+    entry["report"] = copy("results.txt", base + "/results.txt")
+    entry["log"] = copy("uart.log", base + "/uart.log.txt")
+    entry["dmesg"] = copy("dmesg.txt", base + "/dmesg.txt") if failing else None
+    return entry, files
