@@ -811,6 +811,29 @@ def extract_git_bisect_output(rc, stdout, stderr):
             return {'git_bisect_wtf_stdout': stdout, 'git_bisect_wtf_rc':rc,'git_bisect_wtf_stder':stderr, 'git_bisect_output':stdout, 'git_bisect_state':'failed'}
 #### /Git bisect helpers
 
+def dashboard_bisect_step(report_condition):
+    """Adds the bisect state/result to the run published to the dashboard."""
+    def condition(step):
+        return (config.ENABLE_DASHBOARD_PUBLISH
+                and bool(step.getProperty('dashboard_run_id'))
+                and report_condition(step))
+
+    return steps.ShellCommand(
+        command=["python3", "report_janitor.py", "dash_bisect", config.DASHBOARD_REPO_DIR,
+                 util.Property("dashboard_run_id", default=""),
+                 util.Property("git_bisect_state", default=""),
+                 util.Property("git_bisect_output", default=""),
+                 util.Property("good_commit", default=""),
+                 util.Interpolate("%(prop:builddir)s/build")],
+        name="Report git bisect results to the dashboard",
+        workdir="../../Test_Worker/tests",
+        doStepIf=condition,
+        hideStepIf=skipped,
+        flunkOnFailure=False,
+        haltOnFailure=False,
+        warnOnFailure=True
+    )
+
 def git_bisect(project_name):
     project = projects[project_name]
 
@@ -876,6 +899,8 @@ def git_bisect(project_name):
                 'commit-description':util.Property('commit-description'),
                 'timestamped_dir':util.Property('timestamped_dir'),
                 'timestamp':util.Property('timestamp'),
+                'dashboard_run_id':util.Property('dashboard_run_id', default=''),
+                'good_commit':util.Property('good_commit', default=''),
                 'RESULT':'FAILED',
                 'LINUX_RESULT':util.Property('LINUX_RESULT'),
                 'PMIC_RESULT':util.Property('PMIC_RESULT'),
@@ -902,6 +927,8 @@ def git_bisect(project_name):
             doStepIf=doStepIf_git_bisect_report_next,
             hideStepIf=skipped
             ))
+
+        project['factory'].addStep(dashboard_bisect_step(doStepIf_git_bisect_report_next))
 
         project['factory'].addStep(steps.ShellCommand(
             command=["git", "bisect", "reset"],
@@ -966,6 +993,8 @@ def git_bisect(project_name):
                 'commit-description':util.Property('commit-description'),
                 'timestamped_dir':util.Property('timestamped_dir'),
                 'timestamp':util.Property('timestamp'),
+                'dashboard_run_id':util.Property('dashboard_run_id', default=''),
+                'good_commit':util.Property('good_commit', default=''),
                 'RESULT':'FAILED',
                 'LINUX_RESULT':util.Property('LINUX_RESULT'),
                 'PMIC_RESULT':util.Property('PMIC_RESULT'),
@@ -989,6 +1018,8 @@ def git_bisect(project_name):
             doStepIf=doStepIf_git_bisect_report,
             hideStepIf=skipped
             ))
+
+        project['factory'].addStep(dashboard_bisect_step(doStepIf_git_bisect_report))
 
         project['factory'].addStep(steps.ShellCommand(
             command=["git", "bisect", "reset"],
