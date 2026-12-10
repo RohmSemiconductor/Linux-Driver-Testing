@@ -1084,6 +1084,34 @@ def set_factory_result_properties(project_name):
         ))
 
 
+def extract_dashboard_run_id(rc, stdout, stderr):
+    for line in stdout.splitlines():
+        if line.startswith('dashboard_run_id='):
+            return {'dashboard_run_id': line.split('=', 1)[1].strip()}
+    return {}
+
+def publish_to_dashboard(project_name):
+    project = projects[project_name]
+    props = ['kernel_build_failed', 'overlay_merger_build_failed',
+             'chipselect_spi0_dtbo_build_failed', 'boneblack_dts_failed',
+             'sanitycheck_login_failed', 'sanitycheck_login_tried',
+             'iio_generic_buffer_found']
+
+    project['factory'].addStep(steps.SetPropertyFromCommand(
+        command=["python3", "report_janitor.py", "dash_publish",
+                 config.DASHBOARD_REPO_DIR, dashboard_catalog()] +
+                [util.Interpolate(p + '=%(prop:' + p + ':-)s') for p in props],
+        workdir="../../Test_Worker/tests",
+        name="Publish results to the dashboard",
+        extract_fn=extract_dashboard_run_id,
+        # a dashboard problem must not fail the test build, only warn
+        flunkOnFailure=False,
+        haltOnFailure=False,
+        warnOnFailure=True,
+        hideStepIf=skipped,
+        doStepIf=dashboard_publish_enabled
+        ))
+
 def build_deploy_kernel(project_name):
     ### Build and deploy
     build_kernel_arm32(project_name)
@@ -1103,6 +1131,7 @@ def build_deploy_kernel(project_name):
     trigger_test_factories(project_name)
     get_factory_properties(project_name)
     set_factory_result_properties(project_name)
+    publish_to_dashboard(project_name)
 
     if config.ENABLE_GIT_BISECT:
         save_good_commit(project_name)

@@ -1,3 +1,4 @@
+import json
 from buildbot.plugins import util, steps
 from buildbot.process import buildstep, logobserver
 from twisted.internet import defer
@@ -774,6 +775,18 @@ def dashboard_source(builder):
     if builder and builder.startswith(config.DASHBOARD_STABLE_PREFIX):
         return "stable"
     return None
+
+def dashboard_catalog():
+    """JSON of the tested products per dashboard category, with their dts variants."""
+    catalog = {'pmic': [], 'sensor': [], 'addac': []}
+    category_of = {'pmic': 'pmic', 'accelerometer': 'sensor',
+                   'generic_sensor': 'sensor', 'addac': 'addac'}
+    for board_type, cat in category_of.items():
+        for boards in test_boards[board_type]['power_ports'].values():
+            for board in boards.values():
+                for product in board['products']:
+                    catalog[cat].append({'id': product, 'dts_tests': check_dts_tests(product)})
+    return json.dumps(catalog)
 
 def dashboard_enabled(step):
     """True when a step that collects data for the dashboard should run.

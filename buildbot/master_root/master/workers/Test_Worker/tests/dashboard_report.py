@@ -195,6 +195,7 @@ def publish_run(repo_dir, spec, files, writer):
         raise RuntimeError("validation failed; see %s" % LOG_NAME)
     push_changes(repo, branch, cfg["data_dir"], "Results: " + manifest["run_id"])
     log("published " + manifest["run_id"])
+    return manifest["run_id"]
 
 
 def with_lock(func, *args):
@@ -218,4 +219,6 @@ def publish(repo_dir, catalog_json, *props_args, work_dir=None):
     except Exception:
         log("collecting failed, publishing an empty run:\n" + traceback.format_exc())
         spec, files = fallback_spec(read_json(os.path.join(work_dir, "run.json")))
-    with_lock(publish_run, repo_dir, spec, files, writer)
+    run_id = with_lock(publish_run, repo_dir, spec, files, writer)
+    # read by the Buildbot step, which keeps it for the bisect update
+    print("dashboard_run_id=" + run_id)
