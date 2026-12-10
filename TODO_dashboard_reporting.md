@@ -29,13 +29,37 @@ Decisions already made by the owner:
 - First version publishes run results only. Bisect results are a later phase
   (section 8).
 - Kernel config, device trees and UART logs are published as they are.
+- The dashboard publishes exactly the builds the legacy reporting publishes
+  (`factory_linux_build.publish_results_git` and the end of
+  `build_deploy_kernel`): every builder except `linux_fast_test`; only when
+  not `config.ENABLE_LOCALHOST`; never for bisect builds (`git_bisecting ==
+  'True'`, `doStepIf_git_push`); failed builds (including a failed kernel
+  build or preparation) are published too. The dashboard flag is a separate
+  switch (`ENABLE_DASHBOARD_PUBLISH`), independent of `ENABLE_RESULT_PUBLISH`.
+  So `linux_local_test` and `test_linux` are published, unlike what an
+  earlier version of this plan proposed.
+- UART logs (component `log` and the run level sanity log) are published for
+  every build, as in the legacy reporting, so one can see what the tests did.
+  `dmesg` is useful only for failure analysis: it is collected and uploaded
+  only for components whose status is `fail`; passing components have
+  `dmesg: None` and the dashboard shows "not collected (dmesg is only
+  collected for failures)". Device trees are always published (small, and
+  needed to reproduce a run), as are `results.txt` and the kernel config.
+  The legacy code stored the dts only for failing products; it was fixed to
+  store it for passing products too (commit `3c585bb39`, change in
+  `factory_helpers.doStepIf_collect_dts`). A dts that was never generated
+  (because the tests producing it failed) simply has no file.
+- dmesg is its own artifact, `categories/<cat>/<product>/dmesg.txt`, stored in
+  the component's `dmesg` field (not appended to `results.txt`). Long logs
+  (UART log, dmesg) are shortened with `resultwriter.truncate_log` (keeps the
+  first 200 KB and the last 1 MB, inserts a marker line).
 - The buildbot master and `Test_Worker` run on the same host and share
   `/tmp`. The result collection relies on this (files under
   `/tmp/rohm_linux_driver_tests/`). This must be documented in
   `buildbot_doc.txt` (together with the A2 setup notes; checked in section 9)
   and in the producer guide.
 - Question numbers (Q1...) are not renumbered when a question is resolved and
-  removed from section 3, so references stay valid. Resolved: Q2.
+  removed from section 3, so references stay valid. Resolved: Q2, Q4, Q5, Q6.
 
 Paths below are relative to
 `buildbot/master_root/master/` unless they start with `workers/` (then they
@@ -109,12 +133,12 @@ Run folder `site/data/runs/<run_id>/` in the dashboard clone:
 manifest.json                         (written by resultwriter, last)
 summary.txt                           (human text; reuse the legacy summary.txt content)
 artifacts/kernel.config.txt           <- temp_results/kernel.config
-artifacts/board.dts.txt               <- converted boneblack dts or omit (see question Q3)
+artifacts/board.dts.txt               <- temp_results/converted_am335x-boneblack.dtb.dts (base device tree, see "Base device tree" below)
 artifacts/sanity.log.txt              <- temp_results/sanitychecks_UART_LOG
 categories/<pmic|sensor|addac>/<product>/results.txt   <- <product>_results.txt
-categories/<pmic|sensor|addac>/<product>/uart.log.txt  <- <product>_UART_LOG
+categories/<pmic|sensor|addac>/<product>/uart.log.txt  <- <product>_UART_LOG (every component, truncate_log)
 categories/<...>/<product>/<test_id>.log.txt           <- failure text of a failing test
-categories/<...>/<product>/dmesg.txt                   <- dmesg.txt (only exists after a failure; appended to results.txt, see Q4)
+categories/<...>/<product>/dmesg.txt                   <- dmesg.txt (failed components only; truncate_log; component field `dmesg`)
 categories/<...>/<product>/dts/<devicetree_id>.dts.txt <- ALL device tree sources the product's tests ran with (see "Device trees" below)
 ```
 
@@ -145,6 +169,38 @@ Device trees are never pruned. The collector must therefore fill, per product:
 - The device tree ids are the folder names under `<product>/dts/`; they are the
   same strings as the `--dts` pytest option, so no mapping table is needed.
 
+### Base device tree (`artifacts/board.dts.txt`)
+
+The base device tree (the BeagleBone Black board tree that the overlays are
+applied on) is published for **every build** where a kernel was built. How the
+current code produces it (`factory_linux_build.py`):
+
+- `build_kernel_arm32` builds `am335x-boneblack.dtb` with `dtc` for all kernel
+  versions; only the source directory differs (`arch/arm/boot/dts/ti/omap/`,
+  or `arch/arm/boot/dts/` for kernels <= 6.1, see `check_boneblack_old_dir`).
+  The "old dir" check is therefore **not** a limit on which kernels get a
+  base device tree. (An earlier version of this document wrongly said "older
+  kernels only".)
+- `copy_kernel_binaries_to_tftpboot` copies that dtb to `config.TFTPBOOT_PATH`
+  and the final step "Convert BeagleBone .dtb to .dts" runs
+  `dtc -I dtb -O dts` on `/var/lib/tftpboot/am335x-boneblack.dtb` into
+  `/tmp/rohm_linux_driver_tests/temp_results/converted_am335x-boneblack.dtb.dts`.
+  The legacy result folders contain it for every build (for example the
+  `2026_12_07_011804_Linux_Mainline_PASSED` folder in the PMIC branch).
+  Because it is converted from the dtb that was actually booted, it is the
+  true base tree of the test.
+- The convert step used to have no `doStepIf`: after a failed kernel build or
+  `dtc` step it converted the **stale dtb of an earlier build**. This is
+  fixed in the legacy code (commit `b66439fd8`): the step now runs only when
+  `kernel_build_failed` and `boneblack_dts_failed` are not `'True'`. The
+  converted file therefore exists only when it belongs to the tested kernel;
+  `temp_results/` is also wiped by `initialize_report`. Collector rule:
+  if the file does not exist, `artifacts.dts` is `None` (the dashboard shows
+  "not recorded"); no extra check is needed.
+- The file name is `converted_am335x-boneblack.dtb.dts`; the legacy `dtc`
+  output is plain `.dts` source text (the original dtso mention in the
+  question was the same file). The new name is `artifacts/board.dts.txt`.
+
 Manifest content to derive (field names per `build_manifest(spec)`):
 
 | Manifest field | Source in the current system |
@@ -152,7 +208,7 @@ Manifest content to derive (field names per `build_manifest(spec)`):
 | `started_at`, `finished_at` | UTC time at "Initialize test report" step / at publish step. (Legacy `timestamp` is local time; do not use it for `started_at`.) |
 | `run_id` | `make_run_id(started_at, kernel.project)`. Must be unique and used for the folder name. |
 | `kernel.project` | builder name = `projects[...]["builderNames"][0]` (e.g. `linux-next`, `Linux_Mainline`, `linux_stable_linux-6_18_y`, `linux-rohm-devel`). These strings are the stream keys in `test-web/site/site-config.json`; they must match exactly. |
-| `kernel.source` | map from project: `linux-next` -> `linux-next`, `Linux_Mainline` -> `mainline`, `linux_stable_*` -> `stable`, `linux-rohm-devel` -> `development`. Put the map in `test_config.py` or a small dict in the new module. |
+| `kernel.source` | map from project: `linux-next` -> `linux-next`, `Linux_Mainline` -> `mainline`, `linux_stable_*` -> `stable`, `linux-rohm-devel` -> `development`; `Test_Linux` and `linux-local-test` -> `development` (they publish like in the legacy code; the dashboard adds a card for a builder not listed in `site-config.json` automatically, using the builder name as label; add a labelled `streams` entry there if wanted). `linux-fast-test` never publishes. Put the map in `test_config.py` or a small dict in the new module. |
 | `kernel.ref` | property `commit-description` (the `git describe` result, e.g. a tag or `next-2026...`). |
 | `kernel.commit` | property `revision` (must be a full SHA, 40 or 64 hex; abbreviations are rejected; see Q1). |
 | `kernel.branch` | property `branch`. |
@@ -180,30 +236,14 @@ never set those fields by hand.
   and resolve it in the kernel tree with `git rev-parse <revision>`. If that
   fails, do not publish the run (`kernel.commit` is mandatory for real runs):
   fail the dashboard step and log it.
-- **Q3** (partly decided) Per-product generated dts files
-  (`generated_dts_<dts>.dts`, `<product>_test.dts`) are published as
-  component device trees (see "Device trees" in section 2). Remaining
-  question: the run-level `artifacts.dts` (base board tree). The only
-  candidate is `converted_am335x-boneblack.dtb.dts` (older kernels only,
-  `factory_linux_build.py` around line 257). Proposal: publish it when it
-  exists, else `null`. Confirm. Also confirm on the real system that the
+- **Q3** (base device tree decided, see "Base device tree" in section 2)
+  Per-product generated dts files (`generated_dts_<dts>.dts`,
+  `<product>_test.dts`) are published as component device trees (see "Device
+  trees" in section 2). Still to confirm on the real system: that the
   `default` dts file name is the `kernel_modules['dts_files']['default']`
-  entry of each product and where the variant dts file of a dts-test is
+  entry of each product, and where the variant dts file of a dts-test is
   generated (it is built by the `dts_tests` step, see `generate_dts` /
   `copy_generated_dts` in `factory_helpers.py`).
-- **Q4** The manifest can only reference one `report` and one `log` per
-  component. `dmesg.txt` is an extra file. Proposal: append dmesg to
-  `results.txt` under a clear heading. (Generated dts files are no longer an
-  open point: they are referenced through `devicetrees[]`.) Confirm.
-- **Q5** Size: how big are the UART logs of a full run? The validator rejects
-  files over 5 MB each, and every byte is stored in git forever (legacy
-  repository: about 390 MB in five weeks). Decide a truncation rule (for
-  example keep the first 200 KB and the last 1 MB of a log) after looking at
-  real sizes.
-- **Q6** Is `linux_fast_test` supposed to be published? The legacy code never
-  publishes it (`publish_results_git` returns early). Proposal: the same
-  exclusion for the dashboard; `linux-local-test` and `Test_Linux`
-  (`test_linux`) too. Confirm which builders publish.
 - **Q7** Bisect sub-builds (later phase): see section 8.
 
 ---------------------------------------------------------------------------
@@ -218,8 +258,11 @@ marked (P) are on the worker/pytest side, (M) are buildbot master config.
 - [ ] **A1** Config (M): in `configs/test_config.py` add
       `ENABLE_DASHBOARD_PUBLISH = False`, `DASHBOARD_REPO_DIR` (absolute path
       of the clone, default as decided above), `DASHBOARD_STREAMS`
-      (builder name -> `kernel.source` map, including which builders publish,
-      Q6). `test_config.py` is where all other switches live
+      (builder name -> `kernel.source` map). All builders in the map publish
+      except `linux_fast_test`, which must be left out, as in the legacy
+      `publish_results_git`; the new publish step is added in the same place as
+      the legacy one (inside `if not config.ENABLE_LOCALHOST:`) and uses the
+      same `doStepIf_git_push` condition. `test_config.py` is where all other switches live
       (`ENABLE_RESULT_PUBLISH` etc.). Do not hard-code the repository URL or
       branch anywhere: read them from `test-web/config/project.json` in the
       clone.
@@ -260,6 +303,12 @@ DASHBOARD_STREAMS`) and use it in every `doStepIf`. New steps must use
       `dash_init <builder> <commit-description> <revision> <branch>`. It
       records `started_at` (UTC, now), kernel info, wipes
       `/tmp/rohm_linux_driver_tests/dashboard/` and `.../tests_*.jsonl`.
+- [x] **B6** Base device tree (done, commit `b66439fd8`): the legacy "Convert
+      BeagleBone .dtb to .dts" step no longer runs after a failed kernel or
+      dtc build. Remaining for the collector (part of B4/D1): copy
+      `temp_results/converted_am335x-boneblack.dtb.dts` to
+      `artifacts/board.dts.txt` and set `artifacts.dts`; if the file is
+      missing, `artifacts.dts` is `None`.
 - [ ] **B2** Build stage (M): after `build_kernel_arm32`, overlay merger and
       chipselect dtbo steps, add `dash_stage build ...` using the existing
       properties `kernel_build_failed`, `overlay_merger_build_failed`,
@@ -322,17 +371,38 @@ DASHBOARD_STREAMS`) and use it in every `doStepIf`. New steps must use
       `dts` itself, the collector (`dash_component`) reads both
       `dashboard_tests.jsonl` files and filters by product. Verify this on the
       real system.
-- [ ] **C3b** (M) Device tree collection in `dash_component`: for each
-      product copy `generated_dts_*.dts` / `<product>_test.dts` from
-      `/tmp/rohm_linux_driver_tests/dts_generated/<product>/` (and wherever the
-      `dts_tests` variants are generated, verify per Q3) to
-      `categories/<cat>/<product>/dts/<id>.dts.txt`, build the `devicetrees[]`
-      list and set each test's `devicetree` from the jsonl `dts` value.
-      Every `dts` value in the jsonl must have a matching `devicetrees[]`
-      entry, otherwise `validate.py` fails the run; if a test's dts file
-      cannot be found, add the entry with `file: None` and
-      `build_status: "unknown"` rather than dropping the test. Not-run dts
-      tests (C5) take their device tree id from their folder name.
+- [ ] **C3b** (M) Device tree collection in `dash_component`, **for every
+      product, passing or failing**. The legacy "Collect <dts>.dts" step used
+      to copy the dts into the result folder only after a failure
+      (`doStepIf_collect_dts`); this was fixed in the legacy code (commit
+      `3c585bb39`): it now also runs for passing products, once per test group
+      (default and each dts variant), and a missing file cannot fail the
+      build. The collector reads the files from the result folder
+      `/tmp/rohm_linux_driver_tests/temp_results_<CAT>/<product>/`
+      (`generated_dts_<dts>.dts` for PMICs, `<product>_test.dts` for sensors
+      and ADDACs) and copies them to
+      `categories/<cat>/<product>/dts/<id>.dts.txt`. Verify on the real system
+      that passing runs now have the files, and where the variant dts of a
+      dts-test ends up (Q3).
+      **The dts is produced as part of the tests**: if the step producing it
+      failed or never ran (for example a dts build failure or a skipped
+      test group), the file does not exist. Then: add the `devicetrees[]`
+      entry with `file: None`; `build_status: "fail"` when
+      `<product>_dts_fail` is set, else `"unknown"`; and do not invent a file.
+      Build `devicetrees[]` and set each test's `devicetree` from the jsonl
+      `dts` value. Every `dts` value in the jsonl must have a matching
+      `devicetrees[]` entry, otherwise `validate.py` fails the run. Not-run
+      dts tests (C5) take their device tree id from their folder name.
+- [ ] **C3c** (M) UART log and dmesg in `dash_component`: for every component
+      copy `<product>_UART_LOG` to `uart.log.txt` through `truncate_log` and
+      set `log` (`None` when the file does not exist, e.g. login failure
+      before any log). Only when the component status is `fail`, also copy
+      `dmesg.txt` (present only when the legacy "Collect dmesg" step ran, i.e.
+      once per product after its first failed test file, and not after
+      login/dts-build failures) to `categories/<cat>/<product>/dmesg.txt`
+      through `truncate_log` and set `dmesg`; otherwise leave `dmesg` `None`.
+      Per-test failure logs (C4) are written only for failing tests anyway.
+      No change to the legacy dmesg collection is needed.
 - [ ] **C4** (P) When the legacy `test_util.check_result` writes a failure
       description to `temp_results.txt` (the long text blocks plus
       `test_info` help text), keep that: it becomes `results.txt`. In
@@ -359,7 +429,7 @@ DASHBOARD_STREAMS`) and use it in every `doStepIf`. New steps must use
          and the two `dashboard_tests.jsonl` files;
       2. build the `spec` (see `test-web/tools/fake_data.py:build_run` for the
          shape) and the `files` map (relative path -> content, apply the
-         size rule from Q5);
+         `truncate_log` for UART logs and dmesg);
       3. `git pull --rebase origin <branch>` in the clone first (retrying
          when another build is publishing; use a lock file, e.g.
          `fcntl.flock` on a file in the dashboard folder, so two builders
@@ -410,7 +480,9 @@ DASHBOARD_STREAMS`) and use it in every `doStepIf`. New steps must use
 - File names in the run folder must end in `.txt` for readable text (see the
   producer guide).
 - Several legacy log files are large (`console_main` UART logs, full dmesg).
-  Apply the size rule before writing.
+  Apply `resultwriter.truncate_log` before writing (decided size rule: first
+  200 KB + last 1 MB). Check real sizes on the first runs and adjust the two
+  numbers if the repository grows too fast.
 - Do not push from the test code with a tool that needs interaction. The push
   must use the deploy key and fail fast (set a timeout) so a git problem
   cannot hang the builder.
@@ -423,13 +495,13 @@ DASHBOARD_STREAMS`) and use it in every `doStepIf`. New steps must use
 |-----------------------------------|--------------|
 | `summary.txt` (run-wide text, also repeated per category) | `summary.txt` (once) |
 | `<product>/<product>_results.txt` | `categories/<cat>/<product>/results.txt` |
-| `<product>/<product>_UART_LOG` | `categories/<cat>/<product>/uart.log.txt` |
-| `<product>/dmesg.txt` | appended to `results.txt` (Q4) |
+| `<product>/<product>_UART_LOG` | `categories/<cat>/<product>/uart.log.txt` (every component) |
+| `<product>/dmesg.txt` | `categories/<cat>/<product>/dmesg.txt` and component `dmesg` (failed components only; the legacy file only exists after a failure) |
 | `<product>/*.dts` (every generated dts) | `categories/<cat>/<product>/dts/<id>.dts.txt`, listed in the component's `devicetrees[]`; each test's `devicetree` is its id |
 | `kernel.config` | `artifacts/kernel.config.txt` |
 | `sanitychecks_UART_LOG` | `artifacts/sanity.log.txt` |
 | `kunit_<name>_result.txt`, `full_kunit_dmesg.txt` | include in `summary.txt`; keep a copy as `artifacts/kunit_<name>.txt` if desired |
-| `converted_am335x-boneblack.dtb.dts` | `artifacts/board.dts.txt` (Q3, optional) |
+| `converted_am335x-boneblack.dtb.dts` | `artifacts/board.dts.txt` (always, when the kernel was built; see "Base device tree") |
 | folder suffix `_PASSED` / `_FAILED` | dropped (status in the manifest) |
 
 See also `test-web/docs/legacy-mapping.md`.
@@ -511,6 +583,9 @@ Steps for later (do not start before the first version works):
       updated `runs-index.json`; `validate.py --expect real` is clean; the
       "Deploy dashboard to Pages" workflow succeeds; the run page lists every
       configured product with correct statuses and per-test results.
+- [ ] Every run with a built kernel has `artifacts.dts` set (base device tree
+      of that kernel); a failed kernel or dtc build has `None`. (Stale-tree
+      protection is in the legacy code, commit `b66439fd8`.)
 - [ ] Every component page lists all device trees used (default and variants)
       with working source links, and every test is shown under the device tree
       it ran with (compare against the `--dts` options in the buildbot log).
