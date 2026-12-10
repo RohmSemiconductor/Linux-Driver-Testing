@@ -594,16 +594,18 @@ the result can be wrong.
 
 ### 8.3 Steps
 
-- [ ] **E1** test-web: add `resultwriter.set_bisect(data_dir, run_id, bisect,
-      log_text)`: reads `runs/<run_id>/manifest.json`, replaces `bisects`,
-      writes `artifacts/bisect.txt`, `rebuild_index`, validates. Add it to the
-      producer guide. (I can do this in test-web once you approve.)
+- [x] **E1** test-web (done): `resultwriter.set_bisect(...)`,
+      `resultwriter.parse_git_bisect_output(text)` and the command
+      `test-web/tools/set_bisect.py DATA_ROOT RUN_ID --state <git_bisect_state>
+      --output-file F [--good-sha ...] [--good-ref ...] [--bad-ref ...] [--note ...]`.
+      It stores `artifacts/bisect.txt`, updates the manifest entry in place
+      and rebuilds the index; it does not commit. The overview's "same suspect
+      commit as previous run" marking is unchanged.
 - [ ] **E2** `dashboard_publisher.py` (phase A module): add the command
-      `bisect-result <stream> <run_id> <state> <output-file>`. It parses the
-      `git bisect` output: the line `<40-hex> is the first bad commit`, then
-      `Author:`, `Date:` and the first indented line (the commit title). If
-      the state is `success` but nothing can be parsed, store the output and
-      set `failed` with a note. Date is converted to UTC ISO.
+      `bisect-result <stream> <run_id> <state> <output-file>` that takes the
+      lock (E3), pulls, runs `set_bisect.py`, validates, commits and pushes.
+      Parsing is already done by test-web (E1); a `success` whose output names
+      no commit is stored as `failed` there.
 - [ ] **E3** Locking: `publish_run` and `bisect-result` both modify and push the
       same clone, and a bisect finishes at an arbitrary time while a normal
       build may publish. Take an exclusive `fcntl.flock` on a lock file next
