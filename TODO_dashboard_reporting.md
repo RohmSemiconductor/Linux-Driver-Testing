@@ -236,14 +236,23 @@ never set those fields by hand.
   and resolve it in the kernel tree with `git rev-parse <revision>`. If that
   fails, do not publish the run (`kernel.commit` is mandatory for real runs):
   fail the dashboard step and log it.
-- **Q3** (base device tree decided, see "Base device tree" in section 2)
-  Per-product generated dts files (`generated_dts_<dts>.dts`,
-  `<product>_test.dts`) are published as component device trees (see "Device
-  trees" in section 2). Still to confirm on the real system: that the
-  `default` dts file name is the `kernel_modules['dts_files']['default']`
-  entry of each product, and where the variant dts file of a dts-test is
-  generated (it is built by the `dts_tests` step, see `generate_dts` /
-  `copy_generated_dts` in `factory_helpers.py`).
+- **Q3** (no decision needed, only a check on a real result folder) Which dts
+  files exist after a run, and under which names. From the code
+  (`collect_dmesg_and_dts`, `copy_generated_dts` in `factory_helpers.py`):
+  - PMIC: the tests generate `generated_dts_<dts>.dts`, where `<dts>` is
+    `default` for the normal test group and the variant name (`ramprate2`,
+    `ovd_uvd_disable`) for a `dts_tests` group. The collect step copies it to
+    `temp_results_PMIC/<product>/`. Different names, so variants do not
+    overwrite each other.
+  - Sensor and ADDAC: one file `<product>_test.dts` to
+    `temp_results_<CAT>/<product>/` (they have no dts variants today).
+  - The names in `kernel_modules['dts_files']` (for example
+    `bd71847_test_oor_rampr1.dts`) are the **source** test dts of a product,
+    not the collected names; the collector does not use them.
+  Check: after one real run with the fixed legacy code, list
+  `temp_results_PMIC/bd71847/`; expect `generated_dts_default.dts` and
+  `generated_dts_ramprate2.dts`. If the names differ, only the file name
+  mapping in C3b changes.
 - **Q7** Bisect (phase E): the questions Q7a-Q7c are in section 8.4.
 
 ---------------------------------------------------------------------------
