@@ -632,19 +632,43 @@ the result can be wrong.
       `git bisect` outputs (success, cannot_start, failed) to the parser;
       run `set_bisect` on sample data and the validator; run two processes
       that take the lock at the same time on a temporary clone.
-- [ ] **E8** Real system check (Q7 below), then a real bisect on a deliberately
+- [ ] **E8** Real system check (Q7a below), then a real bisect on a deliberately
       broken commit in `Test_Linux`.
 
 ### 8.4 Questions to verify on the real system (before E4/E5)
 
 - **Q7a** Is `ENABLE_GIT_BISECT` on in production, and is `bisect_good_commits.py`
   current? A stale good commit makes bisects slow or wrong.
-- **Q7b** Do the bisect sub-builds run the complete test set for every commit,
-  or something smaller? (Affects only how long the status stays `running`.)
-- **Q7c** Is a second bisect for the same builder started while one is still
-  `running` (two failing releases in a row)? If yes, two results may arrive
-  for different run ids; the properties in E5 keep them apart, but the
-  repository state under `build/` is shared, which is already the case today.
+- Resolved, **Q7b**: every bisect sub-build runs the same full set of tests as
+  the failing build did. A bisect therefore takes (number of steps) x (one full
+  build + test cycle), so the entry stays `running` for hours; this is why the
+  run is published first.
+- Resolved, **Q7c** (keep the existing logic, no change): the bisect schedulers
+  have priority 10, the normal schedulers 0 (default), so within one builder
+  a queued bisect build is started before a queued normal build. The next
+  sub-build is queued while the current one is still running, so a normal
+  build of the same builder cannot slip in between, and one bisect chain
+  finishes before the next normal build of that builder starts. Therefore
+  the properties in E5 (run id, good/bad SHA) belong to one chain at a time
+  for each builder. Observations from `master.cfg`, to be **verified** on the
+  real system, no change planned:
+  - `Linux_Worker` has `max_builds=1`, so only one main build runs at a time
+    over all builders. The priority only orders requests inside one builder.
+    Buildbot's default builder ordering is by the age of the oldest queued
+    request, so a build of another builder that was queued earlier may run
+    between two bisect steps. That does not disturb the bisect (each builder
+    has its own `build` directory and its own `git bisect` state), it only
+    makes the bisect slower.
+  - The test builders (`PMIC_tests`, `Sensor_tests`, `ADDAC_tests`, priority 5)
+    are triggered with `waitForFinish` by whichever main build is running, and
+    the main build is exclusive (above), so test runs of bisect and normal
+    builds do not overlap on the boards.
+- Known limitation, documented only: if a sub-build is stopped, crashes, or
+  Buildbot is restarted in the middle of a chain, no later sub-build reports
+  the result and the dashboard entry stays `running` forever. Possible later
+  improvement (not planned now): show a `running` entry older than some days
+  as "no result" on the dashboard, or have the next build of the same builder
+  mark it `failed`.
 
 ### 8.5 Further development (not part of Phase E)
 
