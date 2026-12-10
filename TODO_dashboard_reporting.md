@@ -29,6 +29,13 @@ Decisions already made by the owner:
 - First version publishes run results only. Bisect results are a later phase
   (section 8).
 - Kernel config, device trees and UART logs are published as they are.
+- The buildbot master and `Test_Worker` run on the same host and share
+  `/tmp`. The result collection relies on this (files under
+  `/tmp/rohm_linux_driver_tests/`). This must be documented in
+  `buildbot_doc.txt` (together with the A2 setup notes; checked in section 9)
+  and in the producer guide.
+- Question numbers (Q1...) are not renumbered when a question is resolved and
+  removed from section 3, so references stay valid. Resolved: Q2.
 
 Paths below are relative to
 `buildbot/master_root/master/` unless they start with `workers/` (then they
@@ -77,7 +84,8 @@ Consequences for the new system:
 - The factories run in separate builds, so they can only share data through
   files in `/tmp/rohm_linux_driver_tests/` (as the legacy code does) or
   through properties. Use files; the master and `Test_Worker` run on the same
-  machine today. (If that ever changes, this must be redone: see section 10.)
+  host with a shared `/tmp` (decided, former Q2). If that ever changes, this
+  must be redone: see section 10.
 - There is **no** per-test data today. Each `test_NNN_*.py` file is one
   pytest invocation = one buildbot step (`GenerateStagesCommand`), and the
   only outcome is the pytest return code / the word `FAILURES` in stdout
@@ -146,7 +154,7 @@ Manifest content to derive (field names per `build_manifest(spec)`):
 | `kernel.project` | builder name = `projects[...]["builderNames"][0]` (e.g. `linux-next`, `Linux_Mainline`, `linux_stable_linux-6_18_y`, `linux-rohm-devel`). These strings are the stream keys in `test-web/site/site-config.json`; they must match exactly. |
 | `kernel.source` | map from project: `linux-next` -> `linux-next`, `Linux_Mainline` -> `mainline`, `linux_stable_*` -> `stable`, `linux-rohm-devel` -> `development`. Put the map in `test_config.py` or a small dict in the new module. |
 | `kernel.ref` | property `commit-description` (the `git describe` result, e.g. a tag or `next-2026...`). |
-| `kernel.commit` | property `revision` (must be a full 40-hex SHA; verify, see Q1). |
+| `kernel.commit` | property `revision` (must be a full SHA, 40 or 64 hex; abbreviations are rejected; see Q1). |
 | `kernel.branch` | property `branch`. |
 | `stages` build | pass unless `kernel_build_failed`, `overlay_merger_build_failed` or `chipselect_spi0_dtbo_build_failed` is `True` (stage `details` = which one; error text goes to `summary.txt`). |
 | `stages` boot | the sanity check login to the first board (`sanitycheck_login_failed`, `sanitycheck_login_tried`). `not_run` if build failed or login was never tried. |
@@ -163,11 +171,15 @@ never set those fields by hand.
 
 ## 3. Open questions to verify on the real system (answer before coding the step that depends on them)
 
-- **Q1** Is the buildbot property `revision` the full 40-character SHA in all
-  projects (including stable and linux-next and git-poller builds from the
-  Rohm drivers repository)? `kernel.commit` is mandatory and validated.
-- **Q2** Where does the master run relative to `Test_Worker`? The code assumes
-  same host and shared `/tmp`. Confirm (this document assumes yes).
+- **Q1** (dashboard side decided) The dashboard accepts a full SHA of 40 hex
+  characters (SHA-1) or 64 (SHA-256), lower case; abbreviations are rejected.
+  Still to verify on the real system: is the buildbot property `revision` a
+  full SHA in all projects (including stable, linux-next and git-poller
+  builds from the Rohm drivers repository)? If it can be abbreviated or
+  mixed case, the producer must normalise it before publishing: lower-case it
+  and resolve it in the kernel tree with `git rev-parse <revision>`. If that
+  fails, do not publish the run (`kernel.commit` is mandatory for real runs):
+  fail the dashboard step and log it.
 - **Q3** (partly decided) Per-product generated dts files
   (`generated_dts_<dts>.dts`, `<product>_test.dts`) are published as
   component device trees (see "Device trees" in section 2). Remaining
@@ -506,7 +518,8 @@ Steps for later (do not start before the first version works):
       each produce a published run showing the right failure reason.
 - [ ] A reporting error (bad file, git failure) never changes a build result
       and is visible in a log.
-- [ ] `buildbot_doc.txt` describes the new flag, the clone, the deploy key and
+- [ ] `buildbot_doc.txt` states that the master and `Test_Worker` must run on
+      the same host with a shared `/tmp`, and describes the new flag, the clone, the deploy key and
       the troubleshooting steps (where the failed-run folders and error logs
       are, how to re-publish).
 
@@ -514,8 +527,8 @@ Steps for later (do not start before the first version works):
 
 ## 10. Known limitations of this plan
 
-- Assumes master and `Test_Worker` share the same host and `/tmp`
-  (Q2). Otherwise per-category data would have to be uploaded with
+- Assumes master and `Test_Worker` share the same host and `/tmp` (decided
+  by the owner; must stay documented in `buildbot_doc.txt`). Otherwise per-category data would have to be uploaded with
   `FileUpload` / properties.
 - Everything was derived by reading the code; nothing was executed. Phase B/C
   hook points (property names, step order) must be confirmed against a real
