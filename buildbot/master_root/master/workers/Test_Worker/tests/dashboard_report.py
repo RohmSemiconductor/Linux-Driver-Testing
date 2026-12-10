@@ -88,3 +88,12 @@ def start_run(repo_dir, project, source, ref, revision, branch, kernel_dir):
         return None if v in (None, "", "None") else v
     init_run({"source": source, "project": project, "ref": none_if_empty(ref),
               "commit": commit, "branch": none_if_empty(branch)})
+
+
+def record_component(category, product, *facts, work_dir=WORK_DIR):
+    """Command entry for the test factories; facts are key=value arguments."""
+    if not run_started(work_dir):
+        return  # the main build did not start a dashboard run
+    import dashboard_collect
+    dashboard_collect.record_component(work_dir, category, product,
+                                       dashboard_collect.parse_props(facts))

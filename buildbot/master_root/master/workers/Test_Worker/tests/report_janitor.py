@@ -234,3 +234,8 @@ elif sys.argv[1] == 'dash_init':
     # dash_init <repo_dir> <project> <source> <ref> <revision> <branch> <kernel_dir>
     import dashboard_report
     dashboard_report.safe(dashboard_report.start_run, *sys.argv[2:9])
+
+elif sys.argv[1] == 'dash_component':
+    # dash_component <category> <product> [key=value ...]
+    import dashboard_report
+    dashboard_report.safe(dashboard_report.record_component, *sys.argv[2:])

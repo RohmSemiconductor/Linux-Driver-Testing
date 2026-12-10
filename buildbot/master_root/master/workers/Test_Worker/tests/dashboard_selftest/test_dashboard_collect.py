@@ -65,5 +65,38 @@ class StageTest(unittest.TestCase):
         self.assertEqual(st["kunit"], "unknown")
 
 
+class ComponentTest(unittest.TestCase):
+    def test_snapshot(self):
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, "root", "temp_results_PMIC")
+            prod = os.path.join(src, "bd71828")
+            os.makedirs(prod)
+            for rel, text in (("temp_results.txt", "res"), ("console_main", "uart"),
+                              ("bd71828/dmesg.txt", "dm"),
+                              ("bd71828/generated_dts_default.dts", "d0"),
+                              ("bd71828/generated_dts_ramprate2.dts", "d1")):
+                open(os.path.join(src, rel), "w").write(text)
+            work = os.path.join(d, "work")
+            dc.record_component(work, "pmic", "bd71828", {"do_steps": "True"},
+                                result_root=os.path.join(d, "root"))
+            c = dc.component_dir(work, "pmic", "bd71828")
+            self.assertEqual(open(os.path.join(c, "uart.log")).read(), "uart")
+            self.assertEqual(sorted(os.listdir(os.path.join(c, "dts"))),
+                             ["default.dts", "ramprate2.dts"])
+            self.assertIn("do_steps", open(os.path.join(c, "facts.json")).read())
+
+    def test_sensor_dts_is_default(self):
+        with tempfile.TemporaryDirectory() as d:
+            open(os.path.join(d, "bm1390_test.dts"), "w").close()
+            self.assertEqual(list(dc.find_dts_files(d)), ["default"])
+
+    def test_missing_files_are_skipped(self):
+        with tempfile.TemporaryDirectory() as d:
+            work = os.path.join(d, "work")
+            dc.record_component(work, "addac", "bd79703", {}, result_root=d)
+            c = dc.component_dir(work, "addac", "bd79703")
+            self.assertEqual(sorted(os.listdir(c)), ["dts", "facts.json"])
+
+
 if __name__ == "__main__":
     unittest.main()

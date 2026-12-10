@@ -4,7 +4,10 @@ Pure functions over files and plain values (no Buildbot, no git), so that
 they can be tested on their own. The pieces are put together and published
 by dashboard_report.py.
 """
+import json
 import os
+import re
+import shutil
 
 RESULT_ROOT = "/tmp/rohm_linux_driver_tests"
 RESULTS_DIR = os.path.join(RESULT_ROOT, "temp_results")
@@ -132,3 +135,54 @@ def collect_stages(props, records):
     boot = boot_stage(props, build)
     kunit, kunit_stage = kunit_results(records, boot)
     return [build, boot, kunit_stage], kunit
+
+
+# result folder name of the legacy runner for each dashboard category
+RESULT_DIRS = {"pmic": "PMIC", "sensor": "sensor", "addac": "ADDAC"}
+
+_DTS_FILE_RES = (
+    re.compile(r"^generated_dts_(.+)\.dts$"),   # PMIC: one file per dts variant
+    re.compile(r"^.+_test\.dts$"),              # sensor and addac: a single file
+)
+
+
+def component_dir(work_dir, category, product):
+    return os.path.join(work_dir, "components", category, product)
+
+
+def find_dts_files(product_dir):
+    """{dts id: path} of the device trees the legacy runner collected."""
+    found = {}
+    try:
+        names = sorted(os.listdir(product_dir))
+    except OSError:
+        return found
+    for name in names:
+        m = _DTS_FILE_RES[0].match(name)
+        if m:
+            found[m.group(1)] = os.path.join(product_dir, name)
+        elif _DTS_FILE_RES[1].match(name):
+            found["default"] = os.path.join(product_dir, name)
+    return found
+
+
+def record_component(work_dir, category, product, facts, result_root=RESULT_ROOT):
+    """Snapshot what the legacy runner has collected for a product so far.
+
+    Run in the test factory just before the legacy finalize step, which moves
+    these files and is skipped for some products. facts is a dict of the
+    factory properties of the product (strings, as Buildbot has them).
+    """
+    src = os.path.join(result_root, "temp_results_" + RESULT_DIRS[category])
+    dest = component_dir(work_dir, category, product)
+    shutil.rmtree(dest, ignore_errors=True)
+    os.makedirs(os.path.join(dest, "dts"))
+    for name, source in (("results.txt", os.path.join(src, "temp_results.txt")),
+                         ("uart.log", os.path.join(src, "console_main")),
+                         ("dmesg.txt", os.path.join(src, product, "dmesg.txt"))):
+        if os.path.isfile(source):
+            shutil.copyfile(source, os.path.join(dest, name))
+    for dts_id, path in find_dts_files(os.path.join(src, product)).items():
+        shutil.copyfile(path, os.path.join(dest, "dts", dts_id + ".dts"))
+    with open(os.path.join(dest, "facts.json"), "w") as f:
+        json.dump(facts, f, indent=1)
