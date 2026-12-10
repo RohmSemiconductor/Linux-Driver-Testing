@@ -13,6 +13,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import traceback
 
@@ -222,3 +223,48 @@ def publish(repo_dir, catalog_json, *props_args, work_dir=None):
     run_id = with_lock(publish_run, repo_dir, spec, files, writer)
     # read by the Buildbot step, which keeps it for the bisect update
     print("dashboard_run_id=" + run_id)
+
+
+def update_bisect(repo_dir, run_id, state, output, good_sha, kernel_dir):
+    """Record the bisect state or result of a published run and push it."""
+    writer = load_writer(repo_dir)  # also makes tools/set_bisect.py importable
+
+    args = [run_id, "--state", state]
+    if good_sha and good_sha != "None":
+        try:
+            args += ["--good-sha", writer.normalize_commit(good_sha, kernel_dir)]
+        except ValueError as e:
+            log("good commit %r not recorded: %s" % (good_sha, e))
+    repo = os.path.abspath(repo_dir)
+    cfg = read_json(os.path.join(repo, "config", "project.json"))
+    with tempfile.NamedTemporaryFile("w", suffix=".txt", encoding="utf-8") as out:
+        out.write(output or "")
+        out.flush()
+        with_lock(_update_bisect_locked, repo, cfg, run_id, state,
+                  [os.path.join(repo, cfg["data_dir"])] + args + ["--output-file", out.name])
+
+
+def _update_bisect_locked(repo, cfg, run_id, state, argv):
+    git(repo, "pull", "--rebase", "origin", cfg["branch"])
+    try:
+        if set_bisect_main(argv) != 0:
+            raise RuntimeError("set_bisect refused the update of %s" % run_id)
+        push_changes(repo, cfg["branch"], cfg["data_dir"],
+                     "Bisect: %s %s" % (run_id, state))
+    except BaseException:
+        subprocess.run(["git", "-C", repo, "checkout", "--", cfg["data_dir"]])
+        subprocess.run(["git", "-C", repo, "clean", "-fdq", "--", cfg["data_dir"]])
+        raise
+    log("bisect %s recorded for %s" % (state, run_id))
+
+
+def bisect(repo_dir, run_id, state, output, good_sha, kernel_dir):
+    """Command entry: record the bisect of a published run (nothing if the
+    run was not published to the dashboard)."""
+    if run_id and run_id != "None":
+        update_bisect(repo_dir, run_id, state, output, good_sha, kernel_dir)
+
+
+def set_bisect_main(argv):
+    import set_bisect
+    return set_bisect.main(argv)

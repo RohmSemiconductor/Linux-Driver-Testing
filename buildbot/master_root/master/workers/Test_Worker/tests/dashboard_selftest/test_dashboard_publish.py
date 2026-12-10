@@ -106,6 +106,27 @@ class PublishTest(unittest.TestCase):
         self.assertEqual(comp["tests"][0]["status"], "fail")
         self.assertEqual(comp["tests"][1]["status"], "not_run")
 
+    def test_bisect_result_is_added_to_a_failed_run(self):
+        self.test_failed_component_is_published_with_dmesg()
+        run_id = os.path.basename(os.path.dirname(self.published()[0]))
+        culprit = "a" * 40
+        output = ("%s is the first bad commit\ncommit %s\nAuthor: A <a@b>\n"
+                  "Date:   Mon Dec 7 10:00:00 2026 +0200\n\n    iio: break things\n" % (culprit, culprit))
+        dr.bisect(self.clone, run_id, "running", "", "", self.clone)
+        self.assertEqual(self.manifest()["bisects"][0]["status"], "running")
+        dr.bisect(self.clone, run_id, "success", output, self.sha, self.clone)
+        entry = self.manifest()["bisects"][0]
+        self.assertEqual((entry["status"], entry["first_bad_commit"], entry["last_good_commit"]),
+                         ("found", culprit, self.sha))
+
+    def test_bisect_of_unknown_run_changes_nothing(self):
+        with self.assertRaises(Exception):
+            dr.bisect(self.clone, "no_such_run", "running", "", "", self.clone)
+        status = subprocess.run(["git", "-C", self.clone, "status", "--porcelain"],
+                                capture_output=True, text=True).stdout
+        self.assertEqual(status, "")
+        dr.bisect(self.clone, "", "running", "", "", self.clone)  # no run id: ignored
+
     def test_nothing_without_a_started_run(self):
         dr.publish(self.clone, json.dumps(CATALOG), work_dir=self.work)
         self.assertEqual(self.published(), [])

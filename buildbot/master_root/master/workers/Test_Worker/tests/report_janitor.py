@@ -245,3 +245,8 @@ elif sys.argv[1] == 'dash_publish':
     import dashboard_report
     # a non-zero exit makes the (non-failing) step show a warning
     sys.exit(0 if dashboard_report.safe(dashboard_report.publish, *sys.argv[2:]) else 1)
+
+elif sys.argv[1] == 'dash_bisect':
+    # dash_bisect <repo_dir> <run_id> <git_bisect_state> <git_bisect_output> <good_commit> <kernel_dir>
+    import dashboard_report
+    sys.exit(0 if dashboard_report.safe(dashboard_report.bisect, *sys.argv[2:8]) else 1)
